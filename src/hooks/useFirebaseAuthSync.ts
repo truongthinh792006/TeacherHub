@@ -12,6 +12,7 @@ import {
   FirebaseUserProfile,
 } from '../types';
 import { FirebaseService } from '../lib/firebase.service';
+import { formatFirebaseError } from '../lib/firebaseErrors';
 
 interface UseFirebaseAuthSyncProps {
   onDataRestored?: () => void;
@@ -169,9 +170,10 @@ export function useFirebaseAuthSync({
         showAlert('Đăng nhập thành công', `Chào mừng ${user.displayName || user.email}! ${result.message}`);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đăng nhập Google thất bại.';
+      const msg = formatFirebaseError(err);
       setSyncError(msg);
       if (showAlert) showAlert('Lỗi đăng nhập Google', msg);
+      throw new Error(msg);
     } finally {
       setIsSyncing(false);
     }
@@ -196,9 +198,10 @@ export function useFirebaseAuthSync({
           showAlert('Đăng nhập thành công', `Xin chào ${user.displayName || user.email}! ${result.message}`);
         }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Đăng nhập thất bại.';
+        const msg = formatFirebaseError(err);
         setSyncError(msg);
         if (showAlert) showAlert('Lỗi đăng nhập', msg);
+        throw new Error(msg);
       } finally {
         setIsSyncing(false);
       }
@@ -227,9 +230,10 @@ export function useFirebaseAuthSync({
           );
         }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Đăng ký thất bại.';
+        const msg = formatFirebaseError(err);
         setSyncError(msg);
         if (showAlert) showAlert('Lỗi đăng ký', msg);
+        throw new Error(msg);
       } finally {
         setIsSyncing(false);
       }
@@ -248,8 +252,9 @@ export function useFirebaseAuthSync({
           );
         }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Không thể gửi email khôi phục.';
+        const msg = formatFirebaseError(err);
         if (showAlert) showAlert('Lỗi khôi phục mật khẩu', msg);
+        throw new Error(msg);
       }
     },
     [showAlert],
@@ -291,7 +296,7 @@ export function useFirebaseAuthSync({
       }
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đồng bộ thất bại.';
+      const msg = formatFirebaseError(err);
       setSyncError(msg);
       if (showAlert) showAlert('Lỗi đồng bộ Cloud', msg);
       return false;
@@ -311,7 +316,7 @@ export function useFirebaseAuthSync({
       if (showAlert) showAlert('Tải lên thành công', 'Đã đẩy toàn bộ dữ liệu máy lên Cloud Firestore!');
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Tải lên thất bại.';
+      const msg = formatFirebaseError(err);
       setSyncError(msg);
       if (showAlert) showAlert('Lỗi tải lên', msg);
       return false;
@@ -332,7 +337,7 @@ export function useFirebaseAuthSync({
       if (showAlert) showAlert('Tải về thành công', 'Đã cập nhật toàn bộ dữ liệu từ Cloud Firestore về máy!');
       return success;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Tải về thất bại.';
+      const msg = formatFirebaseError(err);
       setSyncError(msg);
       if (showAlert) showAlert('Lỗi tải về', msg);
       return false;

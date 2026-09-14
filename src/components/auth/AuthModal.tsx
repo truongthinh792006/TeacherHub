@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useAppContext } from '../../app/AppContext';
+import { formatFirebaseError } from '../../lib/firebaseErrors';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -43,7 +44,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       await firebaseAuth.loginWithGoogle();
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đăng nhập Google thất bại.';
+      const msg = formatFirebaseError(err);
       setError(msg);
     } finally {
       setLoading(false);
@@ -66,7 +67,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
         await firebaseAuth.resetPassword(email.trim());
         setSuccessMsg(`Đã gửi email khôi phục tới ${email.trim()}. Vui lòng kiểm tra hòm thư.`);
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Không thể gửi email khôi phục.';
+        const msg = formatFirebaseError(err);
         setError(msg);
       } finally {
         setLoading(false);
@@ -89,7 +90,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
         await firebaseAuth.registerWithEmail(email.trim(), password, displayName.trim());
         onClose();
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Đăng ký tài khoản thất bại.';
+        const msg = formatFirebaseError(err);
         setError(msg);
       } finally {
         setLoading(false);
@@ -103,7 +104,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       await firebaseAuth.loginWithEmail(email.trim(), password);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Email hoặc mật khẩu không chính xác.';
+      const msg = formatFirebaseError(err);
       setError(msg);
     } finally {
       setLoading(false);
