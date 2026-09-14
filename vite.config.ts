@@ -17,12 +17,12 @@ export default defineConfig({
         'maskable-icon-512x512.png',
       ],
       manifest: {
-        name: 'Teacher Hub Pro - Sổ tay Giáo viên Tin học',
-        short_name: 'TeacherHub',
+        name: 'Tổ Chuyên Môn 360 - TeacherHub',
+        short_name: 'ToCM 360',
         description:
-          'Ứng dụng quản lý công việc, học sinh, giáo án và thư viện Prompt AI cho Giáo viên',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+          'Ứng dụng Quản lý Tổ Chuyên Môn THCS/THPT & Sổ tay Giáo viên',
+        theme_color: '#0f1e36',
+        background_color: '#f8fafc',
         display: 'standalone',
         orientation: 'any',
         start_url: '/TeacherHub/',

@@ -42,6 +42,7 @@ import {
 import { GlobalSearch } from '../components/ui/GlobalSearch';
 import { AppModal } from '../components/ui/AppModal';
 import { AuthModal } from '../components/auth/AuthModal';
+import { InstallPWAButton } from '../components/pwa/InstallPWAButton';
 
 import {
   AppContextType,
@@ -496,6 +497,9 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-2 sm:gap-3">
+                {/* PWA Install Button */}
+                <InstallPWAButton />
+
                 {/* Search Bar */}
                 <button
                   onClick={() => setGlobalSearchOpen(true)}

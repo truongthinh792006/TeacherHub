@@ -1,0 +1,34 @@
+﻿{
+  "name": "Tổ Chuyên Môn 360 - TeacherHub",
+  "short_name": "ToCM 360",
+  "description": "Ứng dụng Quản lý Tổ Chuyên Môn THCS/THPT & Sổ tay Giáo viên",
+  "start_url": "/TeacherHub/",
+  "scope": "/TeacherHub/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0f1e36",
+  "background_color": "#f8fafc",
+  "icons": [
+    {
+      "src": "/TeacherHub/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/TeacherHub/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/TeacherHub/maskable-icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/TeacherHub/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
