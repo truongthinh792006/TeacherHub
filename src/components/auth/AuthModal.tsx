@@ -44,7 +44,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       await firebaseAuth.loginWithGoogle();
       onClose();
     } catch (err: unknown) {
-      const msg = formatFirebaseError(err);
+      const msg = formatFirebaseError(err, 'google');
       setError(msg);
     } finally {
       setLoading(false);
@@ -67,7 +67,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
         await firebaseAuth.resetPassword(email.trim());
         setSuccessMsg(`Đã gửi email khôi phục tới ${email.trim()}. Vui lòng kiểm tra hòm thư.`);
       } catch (err: unknown) {
-        const msg = formatFirebaseError(err);
+        const msg = formatFirebaseError(err, 'email');
         setError(msg);
       } finally {
         setLoading(false);
@@ -90,7 +90,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
         await firebaseAuth.registerWithEmail(email.trim(), password, displayName.trim());
         onClose();
       } catch (err: unknown) {
-        const msg = formatFirebaseError(err);
+        const msg = formatFirebaseError(err, 'register');
         setError(msg);
       } finally {
         setLoading(false);
@@ -104,7 +104,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       await firebaseAuth.loginWithEmail(email.trim(), password);
       onClose();
     } catch (err: unknown) {
-      const msg = formatFirebaseError(err);
+      const msg = formatFirebaseError(err, 'email');
       setError(msg);
     } finally {
       setLoading(false);

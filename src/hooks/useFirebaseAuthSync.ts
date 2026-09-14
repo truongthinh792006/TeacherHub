@@ -181,7 +181,7 @@ export function useFirebaseAuthSync({
         }
       }
     } catch (err: unknown) {
-      const msg = formatFirebaseError(err);
+      const msg = formatFirebaseError(err, 'google');
       setSyncError(msg);
       if (showAlert) showAlert('Lỗi đăng nhập Google', msg);
       throw new Error(msg);
@@ -220,7 +220,7 @@ export function useFirebaseAuthSync({
           }
         }
       } catch (err: unknown) {
-        const msg = formatFirebaseError(err);
+        const msg = formatFirebaseError(err, 'email');
         setSyncError(msg);
         if (showAlert) showAlert('Lỗi đăng nhập', msg);
         throw new Error(msg);
@@ -262,7 +262,7 @@ export function useFirebaseAuthSync({
           }
         }
       } catch (err: unknown) {
-        const msg = formatFirebaseError(err);
+        const msg = formatFirebaseError(err, 'register');
         setSyncError(msg);
         if (showAlert) showAlert('Lỗi đăng ký', msg);
         throw new Error(msg);
