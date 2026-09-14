@@ -17,10 +17,12 @@ import {
   X,
   Eye,
   Send,
+  Sparkles,
 } from 'lucide-react';
 import { PPCTPlan, PPCTLesson, Member, GradeLevel, LessonEvaluationRecord } from '../../types';
 import { initialMembers } from '../../lib/mockData';
 import { presetGrade10, presetGrade12 } from '../ppct/ppctPresets';
+import { AILessonPlanModal } from './AILessonPlanModal';
 
 const STORAGE_KEY_CURRICULUM_PPCT = 'tocm_curriculum_ppct';
 const STORAGE_KEY_LESSON_PLANS = 'tocm_lesson_plans_5512';
@@ -185,6 +187,11 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
   const [evalScore4, setEvalScore4] = useState(4.0); // Hiệu quả bài dạy
   const [evalStrengths, setEvalStrengths] = useState('');
   const [evalWeaknesses, setEvalWeaknesses] = useState('');
+
+  // AI Lesson Plan Modal State
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiModalGrade, setAiModalGrade] = useState<GradeLevel>('10');
+  const [aiModalTitle, setAiModalTitle] = useState<string>('');
 
   // PPCT helpers
   const currentPlan =
@@ -394,7 +401,21 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
                         {lesson.week}
                       </td>
                       <td className="py-3 px-4 font-semibold text-slate-800 dark:text-slate-100">
-                        {lesson.lessonName}
+                        <div className="flex items-center justify-between gap-2">
+                          <span>{lesson.lessonName}</span>
+                          <button
+                            onClick={() => {
+                              setAiModalGrade(selectedGrade);
+                              setAiModalTitle(lesson.lessonName);
+                              setAiModalOpen(true);
+                            }}
+                            className="px-2 py-1 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 rounded-lg transition-colors flex items-center gap-1 text-[10px] font-bold border border-amber-200/70 dark:border-amber-700/50 flex-shrink-0"
+                            title="Tạo khung giáo án 5512 bằng AI"
+                          >
+                            <Sparkles size={11} className="text-amber-500" />
+                            <span>Soạn 5512</span>
+                          </button>
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-center font-bold text-emerald-600">
                         {lesson.periods}
@@ -421,17 +442,30 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
       {/* ----------------------------------------------------------------- */}
       {activeTab === 'giao-an' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-slate-500">
               Quản lý nộp và phê duyệt Kế hoạch bài dạy theo Công văn 5512/BGDĐT.
             </p>
-            <button
-              onClick={() => setIsSubmitModalOpen(true)}
-              className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
-            >
-              <Plus size={14} />
-              <span>+ Nộp Kế hoạch bài dạy</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  setAiModalGrade('10');
+                  setAiModalTitle('');
+                  setAiModalOpen(true);
+                }}
+                className="px-3.5 py-2 bg-gradient-to-r from-amber-500/15 via-orange-500/15 to-amber-500/15 hover:from-amber-500/25 hover:to-orange-500/25 text-amber-800 dark:text-amber-200 border border-amber-300/80 dark:border-amber-600/50 rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-1.5"
+              >
+                <Sparkles size={14} className="text-amber-500 animate-pulse" />
+                <span>✨ Tạo khung giáo án bằng AI</span>
+              </button>
+              <button
+                onClick={() => setIsSubmitModalOpen(true)}
+                className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+              >
+                <Plus size={14} />
+                <span>+ Nộp Kế hoạch bài dạy</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3">
@@ -848,6 +882,14 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
           </div>
         </div>
       )}
+
+      {/* AI Lesson Plan Generator Modal */}
+      <AILessonPlanModal
+        isOpen={aiModalOpen}
+        onClose={() => setAiModalOpen(false)}
+        defaultGrade={aiModalGrade}
+        defaultTitle={aiModalTitle}
+      />
     </div>
   );
 }

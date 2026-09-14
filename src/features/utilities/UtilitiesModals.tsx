@@ -9,9 +9,12 @@ import {
   Download,
   Upload,
   RotateCcw,
+  Sparkles,
+  ExternalLink,
 } from 'lucide-react';
 import { StorageService } from '../../lib/storage.service';
 import { BackupData } from '../../types';
+import { getGeminiApiKey, setGeminiApiKey } from '../../lib/gemini.service';
 
 // ---------------------------------------------------------------------------
 // 1. HƯỚNG DẪN SỬ DỤNG MODAL
@@ -188,6 +191,7 @@ export function SettingsModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
   const [deptCode, setDeptCode] = useState('TIN');
   const [standardPeriods, setStandardPeriods] = useState(19);
   const [schoolYear, setSchoolYear] = useState('2026-2027');
+  const [geminiKey, setGeminiKey] = useState<string>(() => getGeminiApiKey());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -209,7 +213,8 @@ export function SettingsModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
       schoolYear: schoolYear,
     };
     localStorage.setItem('tocm_department_settings', JSON.stringify(newSettings));
-    showToast('✓ Đã lưu cấu hình tổ chuyên môn!');
+    setGeminiApiKey(geminiKey.trim());
+    showToast('✓ Đã lưu cấu hình tổ chuyên môn & Gemini Key!');
     setTimeout(() => onClose(), 1200);
   };
 
@@ -330,6 +335,30 @@ export function SettingsModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
               value={schoolYear}
               onChange={(e) => setSchoolYear(e.target.value)}
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+            />
+          </div>
+
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between mb-1">
+              <label className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <Sparkles size={13} className="text-amber-500" />
+                <span>Google Gemini API Key</span>
+              </label>
+              <a
+                href="https://aistudio.google.com/app/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold hover:underline flex items-center gap-0.5"
+              >
+                Lấy Key miễn phí <ExternalLink size={9} />
+              </a>
+            </div>
+            <input
+              type="password"
+              value={geminiKey}
+              onChange={(e) => setGeminiKey(e.target.value)}
+              placeholder="Dán mã API Key (AIzaSy...)"
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono text-slate-800 dark:text-slate-200"
             />
           </div>
 

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import {
   Download,
   Upload,
@@ -16,12 +16,18 @@ import {
   LogOut,
   RefreshCw,
   Flame,
+  Sparkles,
+  KeyRound,
+  ExternalLink,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useAppContext } from '../../app/AppContext';
 import { localDateString } from '../../lib/date';
 import { StorageService } from '../../lib/storage.service';
 import { validateBackupData } from '../../lib/backup.validator';
 import { BackupData, BackupValidationResult, SafetySnapshotInfo } from '../../types';
+import { getGeminiApiKey, setGeminiApiKey } from '../../lib/gemini.service';
 
 export function SettingsPage() {
   const {
@@ -46,6 +52,8 @@ export function SettingsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewResult, setPreviewResult] = useState<BackupValidationResult | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [geminiKeyInput, setGeminiKeyInput] = useState<string>(() => getGeminiApiKey());
+  const [showKeyText, setShowKeyText] = useState<boolean>(false);
   const [snapshotInfo, setSnapshotInfo] = useState<SafetySnapshotInfo | null>(() =>
     StorageService.getSafetySnapshotInfo(),
   );
@@ -55,6 +63,12 @@ export function SettingsPage() {
     setTimeout(() => {
       setToastMessage(null);
     }, 4000);
+  };
+
+  const handleSaveGeminiKey = (e: React.FormEvent) => {
+    e.preventDefault();
+    setGeminiApiKey(geminiKeyInput.trim());
+    showToast('✓ Đã lưu Google Gemini API Key an toàn!');
   };
 
   const refreshSnapshotInfo = () => {
@@ -339,7 +353,71 @@ export function SettingsPage() {
           )}
         </div>
 
-        {/* 2. Sao lưu dữ liệu Cục bộ (Local JSON & Safety Snapshot) */}
+        {/* 2. Trợ lý AI Chuyên Môn (Google Gemini API) */}
+        <div className="pb-6 border-b border-slate-200 dark:border-slate-700 space-y-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                <Sparkles className="text-amber-500" size={20} /> Trợ lý AI Chuyên Môn (Google Gemini)
+              </h3>
+              <p className="text-sm text-slate-500 mt-0.5">
+                Tự động tạo khung Kế hoạch bài dạy (Giáo án 5512), hỗ trợ gợi ý sư phạm và kiểm tra chuyên đề.
+              </p>
+            </div>
+            {geminiKeyInput && (
+              <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                <CheckCircle2 size={11} /> Đã kích hoạt
+              </span>
+            )}
+          </div>
+
+          <form onSubmit={handleSaveGeminiKey} className="space-y-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Gemini API Key
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  type={showKeyText ? 'text' : 'password'}
+                  value={geminiKeyInput}
+                  onChange={(e) => setGeminiKeyInput(e.target.value)}
+                  placeholder="Dán mã API Key (AIzaSy...)"
+                  className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl pl-3 pr-20 py-2.5 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-amber-500"
+                />
+                <div className="absolute right-2 flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowKeyText((prev) => !prev)}
+                    className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    title={showKeyText ? 'Ẩn khóa' : 'Hiện khóa'}
+                  >
+                    {showKeyText ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-3 py-1 bg-[#0f1e36] text-white hover:bg-slate-800 rounded-lg text-xs font-bold transition-colors shadow-sm"
+                  >
+                    Lưu
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>Khóa được lưu cục bộ an toàn trong trình duyệt của bạn.</span>
+              <a
+                href="https://aistudio.google.com/app/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-amber-600 dark:text-amber-400 font-medium hover:underline flex items-center gap-1"
+              >
+                Lấy API Key miễn phí tại Google AI Studio <ExternalLink size={11} />
+              </a>
+            </div>
+          </form>
+        </div>
+
+        {/* 3. Sao lưu dữ liệu Cục bộ (Local JSON & Safety Snapshot) */}
         <div className="pb-6 border-b border-slate-200 dark:border-slate-700">
           <h3 className="font-bold text-slate-800 dark:text-white mb-1">
             Sao lưu & Phục hồi Cục bộ (Local JSON)
