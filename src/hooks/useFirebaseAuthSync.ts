@@ -160,14 +160,25 @@ export function useFirebaseAuthSync({
       setUserProfile(mapUserProfile(user));
 
       // Auto Smart Sync on login
-      const result = await FirebaseService.smartSync(user);
-      const nowIso = new Date().toISOString();
-      setLastSyncedAt(nowIso);
-      if (result.action === 'DOWNLOADED' && onDataRestored) {
-        onDataRestored();
-      }
-      if (showAlert) {
-        showAlert('Đăng nhập thành công', `Chào mừng ${user.displayName || user.email}! ${result.message}`);
+      try {
+        const result = await FirebaseService.smartSync(user);
+        const nowIso = new Date().toISOString();
+        setLastSyncedAt(nowIso);
+        if (result.action === 'DOWNLOADED' && onDataRestored) {
+          onDataRestored();
+        }
+        if (showAlert) {
+          showAlert('Đăng nhập thành công', `Chào mừng ${user.displayName || user.email}! ${result.message}`);
+        }
+      } catch (syncErr: unknown) {
+        const syncMsg = formatFirebaseError(syncErr);
+        console.warn('[SmartSync on Login Warning]', syncErr);
+        if (showAlert) {
+          showAlert(
+            'Đăng nhập Google thành công',
+            `Chào mừng ${user.displayName || user.email}!\n\nLưu ý: Quá trình đồng bộ Firestore Database gặp cảnh báo (${syncMsg}).\nBạn đã đăng nhập thành công và có thể thử đồng bộ lại bất cứ lúc nào.`,
+          );
+        }
       }
     } catch (err: unknown) {
       const msg = formatFirebaseError(err);
@@ -188,14 +199,25 @@ export function useFirebaseAuthSync({
         setCurrentUser(user);
         setUserProfile(mapUserProfile(user));
 
-        const result = await FirebaseService.smartSync(user);
-        const nowIso = new Date().toISOString();
-        setLastSyncedAt(nowIso);
-        if (result.action === 'DOWNLOADED' && onDataRestored) {
-          onDataRestored();
-        }
-        if (showAlert) {
-          showAlert('Đăng nhập thành công', `Xin chào ${user.displayName || user.email}! ${result.message}`);
+        try {
+          const result = await FirebaseService.smartSync(user);
+          const nowIso = new Date().toISOString();
+          setLastSyncedAt(nowIso);
+          if (result.action === 'DOWNLOADED' && onDataRestored) {
+            onDataRestored();
+          }
+          if (showAlert) {
+            showAlert('Đăng nhập thành công', `Xin chào ${user.displayName || user.email}! ${result.message}`);
+          }
+        } catch (syncErr: unknown) {
+          const syncMsg = formatFirebaseError(syncErr);
+          console.warn('[SmartSync on Login Warning]', syncErr);
+          if (showAlert) {
+            showAlert(
+              'Đăng nhập thành công',
+              `Xin chào ${user.displayName || user.email}!\n\nLưu ý: Quá trình đồng bộ Firestore Database gặp cảnh báo (${syncMsg}). Bạn đã đăng nhập thành công và có thể thử đồng bộ lại.`,
+            );
+          }
         }
       } catch (err: unknown) {
         const msg = formatFirebaseError(err);
@@ -219,15 +241,25 @@ export function useFirebaseAuthSync({
         setUserProfile(mapUserProfile(user));
 
         // Initial upload of existing local data to new account
-        await FirebaseService.uploadToCloud(user);
-        const nowIso = new Date().toISOString();
-        setLastSyncedAt(nowIso);
+        try {
+          await FirebaseService.uploadToCloud(user);
+          const nowIso = new Date().toISOString();
+          setLastSyncedAt(nowIso);
 
-        if (showAlert) {
-          showAlert(
-            'Tạo tài khoản thành công',
-            `Chào mừng ${name || user.email}! Toàn bộ dữ liệu của bạn đã được sao lưu an toàn lên Cloud Firestore.`,
-          );
+          if (showAlert) {
+            showAlert(
+              'Tạo tài khoản thành công',
+              `Chào mừng ${name || user.email}! Toàn bộ dữ liệu của bạn đã được sao lưu an toàn lên Cloud Firestore.`,
+            );
+          }
+        } catch (uploadErr: unknown) {
+          const uploadMsg = formatFirebaseError(uploadErr);
+          if (showAlert) {
+            showAlert(
+              'Tạo tài khoản thành công',
+              `Chào mừng ${name || user.email}!\n\nLưu ý: Sao lưu Firestore ban đầu gặp cảnh báo (${uploadMsg}). Tài khoản Cloud của bạn đã được tạo thành công.`,
+            );
+          }
         }
       } catch (err: unknown) {
         const msg = formatFirebaseError(err);
