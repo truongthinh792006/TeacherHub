@@ -139,6 +139,24 @@ export const StorageService = {
     const rawTimetable = window.localStorage.getItem('tocm_timetable_slots');
     const timetable: TimetableSlot[] = rawTimetable ? JSON.parse(rawTimetable) : [];
 
+    const rawSettings = window.localStorage.getItem('tocm_department_settings');
+    const departmentSettings: DepartmentSettings | undefined = rawSettings ? JSON.parse(rawSettings) : undefined;
+
+    const rawCurriculum = window.localStorage.getItem('tocm_curriculum_ppct');
+    const curriculumPpct = rawCurriculum ? JSON.parse(rawCurriculum) : undefined;
+
+    const rawPlans = window.localStorage.getItem('tocm_lesson_plans_5512');
+    const lessonPlans = rawPlans ? JSON.parse(rawPlans) : undefined;
+
+    const rawEvals = window.localStorage.getItem('tocm_evaluations_5555');
+    const evaluations = rawEvals ? JSON.parse(rawEvals) : undefined;
+
+    const rawKpi = window.localStorage.getItem('tocm_kpi_records');
+    const kpiRecords = rawKpi ? JSON.parse(rawKpi) : undefined;
+
+    const rawDocs = window.localStorage.getItem('tocm_department_documents');
+    const departmentDocuments = rawDocs ? JSON.parse(rawDocs) : undefined;
+
     const darkModeRaw = window.localStorage.getItem('thp_darkMode');
     const darkMode = darkModeRaw === 'true';
 
@@ -155,6 +173,12 @@ export const StorageService = {
       departmentTasks,
       announcements,
       timetable,
+      departmentSettings,
+      curriculumPpct,
+      lessonPlans,
+      evaluations,
+      kpiRecords,
+      departmentDocuments,
       darkMode,
     };
   },
@@ -274,8 +298,31 @@ export const StorageService = {
       if (payload.timetable !== undefined) {
         window.localStorage.setItem('tocm_timetable_slots', JSON.stringify(payload.timetable));
       }
+      if (payload.departmentSettings !== undefined) {
+        window.localStorage.setItem('tocm_department_settings', JSON.stringify(payload.departmentSettings));
+      }
+      if (payload.curriculumPpct !== undefined) {
+        window.localStorage.setItem('tocm_curriculum_ppct', JSON.stringify(payload.curriculumPpct));
+      }
+      if (payload.lessonPlans !== undefined) {
+        window.localStorage.setItem('tocm_lesson_plans_5512', JSON.stringify(payload.lessonPlans));
+      }
+      if (payload.evaluations !== undefined) {
+        window.localStorage.setItem('tocm_evaluations_5555', JSON.stringify(payload.evaluations));
+      }
+      if (payload.kpiRecords !== undefined) {
+        window.localStorage.setItem('tocm_kpi_records', JSON.stringify(payload.kpiRecords));
+      }
+      if (payload.departmentDocuments !== undefined) {
+        window.localStorage.setItem('tocm_department_documents', JSON.stringify(payload.departmentDocuments));
+      }
       if (payload.darkMode !== undefined) {
         window.localStorage.setItem('thp_darkMode', String(payload.darkMode));
+      }
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('thp_storage_changed', { detail: { collection: 'all' } }));
+        window.dispatchEvent(new CustomEvent('tocm_storage_changed', { detail: { collection: 'all' } }));
       }
       return true;
     } catch (error) {
@@ -306,6 +353,24 @@ export const StorageService = {
         }
         if (previousState.timetable !== undefined) {
           window.localStorage.setItem('tocm_timetable_slots', JSON.stringify(previousState.timetable));
+        }
+        if (previousState.departmentSettings !== undefined) {
+          window.localStorage.setItem('tocm_department_settings', JSON.stringify(previousState.departmentSettings));
+        }
+        if (previousState.curriculumPpct !== undefined) {
+          window.localStorage.setItem('tocm_curriculum_ppct', JSON.stringify(previousState.curriculumPpct));
+        }
+        if (previousState.lessonPlans !== undefined) {
+          window.localStorage.setItem('tocm_lesson_plans_5512', JSON.stringify(previousState.lessonPlans));
+        }
+        if (previousState.evaluations !== undefined) {
+          window.localStorage.setItem('tocm_evaluations_5555', JSON.stringify(previousState.evaluations));
+        }
+        if (previousState.kpiRecords !== undefined) {
+          window.localStorage.setItem('tocm_kpi_records', JSON.stringify(previousState.kpiRecords));
+        }
+        if (previousState.departmentDocuments !== undefined) {
+          window.localStorage.setItem('tocm_department_documents', JSON.stringify(previousState.departmentDocuments));
         }
         if (previousState.darkMode !== undefined) {
           window.localStorage.setItem('thp_darkMode', String(previousState.darkMode));

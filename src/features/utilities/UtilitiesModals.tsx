@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   X,
   User,
@@ -6,7 +6,12 @@ import {
   Settings,
   KeyRound,
   CheckCircle2,
+  Download,
+  Upload,
+  RotateCcw,
 } from 'lucide-react';
+import { StorageService } from '../../lib/storage.service';
+import { BackupData } from '../../types';
 
 // ---------------------------------------------------------------------------
 // 1. HƯỚNG DẪN SỬ DỤNG MODAL
@@ -183,18 +188,95 @@ export function SettingsModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
   const [deptCode, setDeptCode] = useState('TIN');
   const [standardPeriods, setStandardPeriods] = useState(19);
   const [schoolYear, setSchoolYear] = useState('2026-2027');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
 
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 4000);
+  };
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    alert('Đã lưu cấu hình tổ chuyên môn!');
-    onClose();
+    const newSettings = {
+      departmentName: deptName,
+      departmentCode: deptCode,
+      standardPeriodsPerWeek: standardPeriods,
+      schoolYear: schoolYear,
+    };
+    localStorage.setItem('tocm_department_settings', JSON.stringify(newSettings));
+    showToast('✓ Đã lưu cấu hình tổ chuyên môn!');
+    setTimeout(() => onClose(), 1200);
+  };
+
+  const handleBackup = () => {
+    const currentPayload = StorageService.getCurrentBackupPayload();
+    const backup: BackupData = {
+      app: 'ToChuyenMon360',
+      schemaVersion: 1,
+      version: '1.2.0',
+      exportedAt: new Date().toISOString(),
+      data: currentPayload,
+    };
+
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const fileName = `ToCM360_Backup_${yyyy}_${mm}_${dd}.json`;
+
+    const dataStr =
+      'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(backup, null, 2));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute('href', dataStr);
+    downloadAnchorNode.setAttribute('download', fileName);
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+
+    showToast('✓ Đã xuất file sao lưu ToCM 360 thành công!');
+  };
+
+  const handleRestoreFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const rawContent = event.target?.result;
+        if (typeof rawContent !== 'string') return;
+        const jsonObj = JSON.parse(rawContent);
+
+        const dataToRestore = jsonObj.data || jsonObj;
+        StorageService.createSafetySnapshot('Bản lưu trước khi khôi phục');
+        const success = StorageService.atomicSetAll(dataToRestore);
+
+        if (success) {
+          showToast('✓ Khôi phục thành công! Đang làm mới dữ liệu...');
+          setTimeout(() => {
+            window.location.reload();
+          }, 1500);
+        } else {
+          alert('Không thể khôi phục dữ liệu từ file này.');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('File không hợp lệ hoặc bị lỗi cú pháp JSON.');
+      } finally {
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    };
+    reader.readAsText(file);
   };
 
   return (
     <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto relative">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <Settings size={18} className="text-slate-600" />
@@ -258,6 +340,49 @@ export function SettingsModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
             Lưu cài đặt
           </button>
         </form>
+
+        {/* ------------------------------------------------------------------ */}
+        {/* Backup & Restore Section */}
+        {/* ------------------------------------------------------------------ */}
+        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+          <p className="text-xs font-bold text-slate-800 dark:text-white">
+            Sao lưu & Khôi phục Dữ liệu (Backup & Restore)
+          </p>
+          <p className="text-[11px] text-slate-500">
+            Xuất hoặc nạp toàn bộ thành viên, phân công, TKB và công việc về máy tính.
+          </p>
+
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleBackup}
+              className="flex items-center justify-center gap-1.5 py-2 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white rounded-xl font-semibold text-xs border border-slate-200 dark:border-slate-700 transition-colors"
+            >
+              <Download size={14} className="text-amber-500" />
+              <span>Sao lưu (Backup)</span>
+            </button>
+
+            <label className="flex items-center justify-center gap-1.5 py-2 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white rounded-xl font-semibold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+              <Upload size={14} className="text-blue-500" />
+              <span>Khôi phục (Restore)</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json"
+                onChange={handleRestoreFile}
+                className="hidden"
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* Toast Notification inside modal */}
+        {toastMessage && (
+          <div className="absolute bottom-4 left-4 right-4 bg-emerald-600 text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 text-xs font-semibold z-20">
+            <CheckCircle2 size={16} className="flex-shrink-0" />
+            <span>{toastMessage}</span>
+          </div>
+        )}
       </div>
     </div>
   );

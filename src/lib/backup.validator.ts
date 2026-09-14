@@ -453,6 +453,18 @@ export function validateBackupData(raw: unknown): BackupValidationResult {
     }
   }
 
+  const members = Array.isArray(rawPayload.members) ? rawPayload.members : [];
+  const assignments = Array.isArray(rawPayload.assignments) ? rawPayload.assignments : [];
+  const departmentTasks = Array.isArray(rawPayload.departmentTasks) ? rawPayload.departmentTasks : [];
+  const announcements = Array.isArray(rawPayload.announcements) ? rawPayload.announcements : [];
+  const timetable = Array.isArray(rawPayload.timetable) ? rawPayload.timetable : [];
+  const departmentSettings = rawPayload.departmentSettings && typeof rawPayload.departmentSettings === 'object' ? rawPayload.departmentSettings : undefined;
+  const curriculumPpct = Array.isArray(rawPayload.curriculumPpct) ? rawPayload.curriculumPpct : undefined;
+  const lessonPlans = Array.isArray(rawPayload.lessonPlans) ? rawPayload.lessonPlans : undefined;
+  const evaluations = Array.isArray(rawPayload.evaluations) ? rawPayload.evaluations : undefined;
+  const kpiRecords = Array.isArray(rawPayload.kpiRecords) ? rawPayload.kpiRecords : undefined;
+  const departmentDocuments = Array.isArray(rawPayload.departmentDocuments) ? rawPayload.departmentDocuments : undefined;
+
   const hasAnyData =
     tasks.length > 0 ||
     prompts.length > 0 ||
@@ -460,7 +472,12 @@ export function validateBackupData(raw: unknown): BackupValidationResult {
     journals.length > 0 ||
     students.length > 0 ||
     ppct.length > 0 ||
-    department.length > 0;
+    department.length > 0 ||
+    members.length > 0 ||
+    assignments.length > 0 ||
+    departmentTasks.length > 0 ||
+    announcements.length > 0 ||
+    timetable.length > 0;
 
   if (!hasAnyData && errors.length === 0) {
     const hasKeys =
@@ -470,7 +487,12 @@ export function validateBackupData(raw: unknown): BackupValidationResult {
       rawPayload.journals !== undefined ||
       rawPayload.students !== undefined ||
       rawPayload.ppct !== undefined ||
-      rawPayload.department !== undefined;
+      rawPayload.department !== undefined ||
+      rawPayload.members !== undefined ||
+      rawPayload.assignments !== undefined ||
+      rawPayload.departmentTasks !== undefined ||
+      rawPayload.announcements !== undefined ||
+      rawPayload.timetable !== undefined;
 
     if (!hasKeys) {
       errors.push('File sao lưu không chứa bất kỳ danh mục dữ liệu hợp lệ nào.');
@@ -487,11 +509,22 @@ export function validateBackupData(raw: unknown): BackupValidationResult {
     students,
     ppct,
     department,
+    members: members as any,
+    assignments: assignments as any,
+    departmentTasks: departmentTasks as any,
+    announcements: announcements as any,
+    timetable: timetable as any,
+    departmentSettings: departmentSettings as any,
+    curriculumPpct,
+    lessonPlans,
+    evaluations,
+    kpiRecords,
+    departmentDocuments,
     darkMode: isValidBoolean(rawPayload.darkMode) ? rawPayload.darkMode : undefined,
   };
 
   const backupData: BackupData = {
-    app: 'TeacherHubPro',
+    app: (rawObj.app as string) || 'ToChuyenMon360',
     schemaVersion: 1,
     exportedAt,
     version,
@@ -510,6 +543,11 @@ export function validateBackupData(raw: unknown): BackupValidationResult {
       students: students.length,
       ppct: ppct.length,
       department: department.length,
+      members: members.length,
+      assignments: assignments.length,
+      timetable: timetable.length,
+      departmentTasks: departmentTasks.length,
+      announcements: announcements.length,
     },
   };
 }

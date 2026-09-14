@@ -287,6 +287,11 @@ export interface BackupPayload {
   departmentTasks?: DepartmentTask[];
   announcements?: Announcement[];
   departmentSettings?: DepartmentSettings;
+  curriculumPpct?: any[];
+  lessonPlans?: any[];
+  evaluations?: any[];
+  kpiRecords?: any[];
+  departmentDocuments?: any[];
   darkMode?: boolean;
 }
 

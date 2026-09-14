@@ -45,43 +45,48 @@ export function SettingsPage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewResult, setPreviewResult] = useState<BackupValidationResult | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [snapshotInfo, setSnapshotInfo] = useState<SafetySnapshotInfo | null>(() =>
     StorageService.getSafetySnapshotInfo(),
   );
+
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 4000);
+  };
 
   const refreshSnapshotInfo = () => {
     setSnapshotInfo(StorageService.getSafetySnapshotInfo());
   };
 
   const handleExport = () => {
+    const currentPayload = StorageService.getCurrentBackupPayload();
     const backup: BackupData = {
-      app: 'TeacherHubPro',
+      app: 'ToChuyenMon360',
       schemaVersion: 1,
       version: '1.2.0',
       exportedAt: new Date().toISOString(),
-      data: {
-        tasks: tasksCtrl.data,
-        prompts: promptsCtrl.data,
-        docs: docsCtrl.data,
-        journals: journalCtrl.data,
-        students: studentsCtrl.data,
-        ppct: ppctCtrl.data,
-        department: departmentCtrl.data,
-        darkMode,
-      },
+      data: currentPayload,
     };
+
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const fileName = `ToCM360_Backup_${yyyy}_${mm}_${dd}.json`;
 
     const dataStr =
       'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(backup, null, 2));
     const downloadAnchorNode = document.createElement('a');
     downloadAnchorNode.setAttribute('href', dataStr);
-    downloadAnchorNode.setAttribute(
-      'download',
-      `TeacherHub_Backup_${localDateString()}_${Date.now().toString().slice(-4)}.json`,
-    );
+    downloadAnchorNode.setAttribute('download', fileName);
     document.body.appendChild(downloadAnchorNode);
     downloadAnchorNode.click();
     downloadAnchorNode.remove();
+
+    showToast('✓ Đã xuất file sao lưu ToCM 360 thành công!');
   };
 
   const handleFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -146,11 +151,11 @@ export function SettingsPage() {
 
     if (success) {
       // 3. Cập nhật state React của các controllers
-      tasksCtrl.hardSetData(backupData.tasks);
-      promptsCtrl.hardSetData(backupData.prompts);
-      docsCtrl.hardSetData(backupData.docs);
-      journalCtrl.hardSetData(backupData.journals);
-      studentsCtrl.hardSetData(backupData.students);
+      tasksCtrl.hardSetData(backupData.tasks || []);
+      promptsCtrl.hardSetData(backupData.prompts || []);
+      docsCtrl.hardSetData(backupData.docs || []);
+      journalCtrl.hardSetData(backupData.journals || []);
+      studentsCtrl.hardSetData(backupData.students || []);
       if (backupData.ppct) {
         ppctCtrl.hardSetData(backupData.ppct);
       }
@@ -165,13 +170,8 @@ export function SettingsPage() {
       setPreviewResult(null);
       refreshSnapshotInfo();
 
-      showAlert(
-        'Khôi phục thành công',
-        `Đã nạp toàn bộ dữ liệu từ file sao lưu.${
-          snapshotCreated
-            ? '\n\nĐã tự động lưu 1 bản Snapshot an toàn của dữ liệu trước đó. Bạn có thể nhấn nút "Hoàn tác" bất cứ lúc nào.'
-            : ''
-        }`,
+      showToast(
+        '✓ Khôi phục dữ liệu thành công! Đã nạp lại toàn bộ thành viên, phân công, công việc và TKB.',
       );
     } else {
       setPreviewResult(null);
@@ -447,49 +447,74 @@ export function SettingsPage() {
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       <tr>
-                        <td className="p-3 font-medium">Công việc (Tasks)</td>
-                        <td className="p-3 text-center text-slate-500">{tasksCtrl.data.length}</td>
+                        <td className="p-3 font-medium">Giáo viên trong tổ</td>
+                        <td className="p-3 text-center text-slate-500">
+                          {(() => {
+                            const raw = localStorage.getItem('tocm_members');
+                            return raw ? JSON.parse(raw).length : 0;
+                          })()}
+                        </td>
                         <td className="p-3 text-center font-bold text-blue-600 dark:text-blue-400">
-                          {previewResult.summary.tasks}
+                          {previewResult.summary.members ?? previewResult.data.data.members?.length ?? 0}
                         </td>
                       </tr>
                       <tr>
-                        <td className="p-3 font-medium">Prompt AI</td>
-                        <td className="p-3 text-center text-slate-500">{promptsCtrl.data.length}</td>
+                        <td className="p-3 font-medium">Phân công giảng dạy</td>
+                        <td className="p-3 text-center text-slate-500">
+                          {(() => {
+                            const raw = localStorage.getItem('tocm_teaching_assignments');
+                            return raw ? JSON.parse(raw).length : 0;
+                          })()}
+                        </td>
                         <td className="p-3 text-center font-bold text-blue-600 dark:text-blue-400">
-                          {previewResult.summary.prompts}
+                          {previewResult.summary.assignments ?? previewResult.data.data.assignments?.length ?? 0}
                         </td>
                       </tr>
                       <tr>
-                        <td className="p-3 font-medium">Hồ sơ Học sinh</td>
-                        <td className="p-3 text-center text-slate-500">{studentsCtrl.data.length}</td>
+                        <td className="p-3 font-medium">Công việc của tổ</td>
+                        <td className="p-3 text-center text-slate-500">
+                          {(() => {
+                            const raw = localStorage.getItem('tocm_department_tasks');
+                            return raw ? JSON.parse(raw).length : 0;
+                          })()}
+                        </td>
                         <td className="p-3 text-center font-bold text-blue-600 dark:text-blue-400">
-                          {previewResult.summary.students}
+                          {previewResult.summary.departmentTasks ?? previewResult.data.data.departmentTasks?.length ?? 0}
                         </td>
                       </tr>
                       <tr>
-                        <td className="p-3 font-medium">Phân phối chương trình (PPCT)</td>
+                        <td className="p-3 font-medium">Tiết Thời khóa biểu</td>
+                        <td className="p-3 text-center text-slate-500">
+                          {(() => {
+                            const raw = localStorage.getItem('tocm_timetable_slots');
+                            return raw ? JSON.parse(raw).length : 0;
+                          })()}
+                        </td>
+                        <td className="p-3 text-center font-bold text-blue-600 dark:text-blue-400">
+                          {previewResult.summary.timetable ?? previewResult.data.data.timetable?.length ?? 0}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-medium">Thông báo</td>
+                        <td className="p-3 text-center text-slate-500">
+                          {(() => {
+                            const raw = localStorage.getItem('tocm_announcements');
+                            return raw ? JSON.parse(raw).length : 0;
+                          })()}
+                        </td>
+                        <td className="p-3 text-center font-bold text-blue-600 dark:text-blue-400">
+                          {previewResult.summary.announcements ?? previewResult.data.data.announcements?.length ?? 0}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-medium">Kế hoạch GD / PPCT</td>
                         <td className="p-3 text-center text-slate-500">{ppctCtrl.data.length}</td>
                         <td className="p-3 text-center font-bold text-blue-600 dark:text-blue-400">
                           {previewResult.summary.ppct}
                         </td>
                       </tr>
                       <tr>
-                        <td className="p-3 font-medium">Hồ sơ Tổ chuyên môn</td>
-                        <td className="p-3 text-center text-slate-500">{departmentCtrl.data.length}</td>
-                        <td className="p-3 text-center font-bold text-blue-600 dark:text-blue-400">
-                          {previewResult.summary.department}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-medium">Nhật ký Giảng dạy</td>
-                        <td className="p-3 text-center text-slate-500">{journalCtrl.data.length}</td>
-                        <td className="p-3 text-center font-bold text-blue-600 dark:text-blue-400">
-                          {previewResult.summary.journals}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-medium">Tài liệu & Links</td>
+                        <td className="p-3 font-medium">Tài liệu & Hồ sơ sổ sách</td>
                         <td className="p-3 text-center text-slate-500">{docsCtrl.data.length}</td>
                         <td className="p-3 text-center font-bold text-blue-600 dark:text-blue-400">
                           {previewResult.summary.docs}
@@ -504,7 +529,7 @@ export function SettingsPage() {
               <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
                 <AlertTriangle className="text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" size={20} />
                 <p className="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
-                  <strong>Cảnh báo:</strong> Quá trình khôi phục sẽ thay thế toàn bộ dữ liệu hiện có bằng dữ liệu trong file backup. Một bản Snapshot an toàn của dữ liệu hiện tại sẽ được tự động lưu lại để bạn có thể hoàn tác nếu cần.
+                  <strong>Cảnh báo:</strong> Quá trình khôi phục sẽ nạp lại toàn bộ dữ liệu từ file sao lưu. Bản Snapshot an toàn sẽ tự động được lưu để hoàn tác nếu cần.
                 </p>
               </div>
             </div>
@@ -524,6 +549,14 @@ export function SettingsPage() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-[300] bg-emerald-600 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom-5 duration-200 border border-emerald-400/40 backdrop-blur-md">
+          <CheckCircle2 size={20} className="flex-shrink-0 text-white" />
+          <span className="text-xs sm:text-sm font-semibold">{toastMessage}</span>
         </div>
       )}
     </div>
