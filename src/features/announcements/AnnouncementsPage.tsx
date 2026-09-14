@@ -14,10 +14,12 @@ import {
 } from 'lucide-react';
 import { Announcement, AnnouncementType } from '../../types';
 import { initialAnnouncements } from '../../lib/mockData';
+import { useAppContext } from '../../app/AppContext';
 
 const STORAGE_KEY_ANNOUNCEMENTS = 'tocm_announcements';
 
 export function AnnouncementsPage() {
+  const { isLeader, canManage, currentUser } = useAppContext();
   const [announcements, setAnnouncements] = useState<Announcement[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_ANNOUNCEMENTS);
@@ -54,10 +56,10 @@ export function AnnouncementsPage() {
       title: formTitle.trim(),
       content: formContent.trim(),
       type: formType,
-      authorName: 'Bùi Thị Yến Nhi',
-      authorRole: 'Tổ trưởng',
+      authorName: currentUser?.name || 'Bùi Thị Yến Nhi',
+      authorRole: currentUser?.role === 'to_truong' ? 'Tổ trưởng' : currentUser?.role === 'to_pho' ? 'Tổ phó' : 'Giáo viên',
       isPinned: formIsPinned,
-      readBy: ['mem-1'],
+      readBy: currentUser?.id ? [currentUser.id] : ['mem-1'],
       attachments: formAttachments,
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -138,13 +140,15 @@ export function AnnouncementsPage() {
             <option value="Hoạt động trường">Hoạt động trường</option>
           </select>
 
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
-          >
-            <Plus size={14} />
-            <span>+ Đăng thông báo</span>
-          </button>
+          {canManage && (
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+            >
+              <Plus size={14} />
+              <span>+ Đăng thông báo</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -191,26 +195,28 @@ export function AnnouncementsPage() {
                   </h3>
                 </div>
 
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => handleTogglePin(item.id)}
-                    className={`p-1.5 rounded-lg text-xs transition-colors ${
-                      item.isPinned
-                        ? 'text-amber-600 bg-amber-50 dark:bg-amber-950'
-                        : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`}
-                    title={item.isPinned ? 'Bỏ ghim' : 'Ghim thông báo lên đầu'}
-                  >
-                    <Pin size={14} />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(item.id)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-                    title="Xoá thông báo"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
+                {canManage && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => handleTogglePin(item.id)}
+                      className={`p-1.5 rounded-lg text-xs transition-colors ${
+                        item.isPinned
+                          ? 'text-amber-600 bg-amber-50 dark:bg-amber-950'
+                          : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                      title={item.isPinned ? 'Bỏ ghim' : 'Ghim thông báo lên đầu'}
+                    >
+                      <Pin size={15} />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(item.id)}
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-xs transition-colors"
+                      title="Xoá thông báo"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed">

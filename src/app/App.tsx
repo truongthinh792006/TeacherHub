@@ -270,10 +270,20 @@ export default function App() {
     showAlert,
   });
 
+  const isLeader = currentUser?.role === 'to_truong';
+  const isDeputy = currentUser?.role === 'to_pho';
+  const canManage = isLeader || isDeputy;
+  const canApprove = isLeader || isDeputy || Boolean(currentUser?.canApproveDocuments);
+
   const openAuthModal = () => setAuthModalOpen(true);
   const toggleDarkMode = () => setDarkMode((prev) => !prev);
 
   const contextValue: AppContextType = {
+    currentUser,
+    isLeader,
+    isDeputy,
+    canManage,
+    canApprove,
     darkMode,
     toggleDarkMode,
     activeTab,

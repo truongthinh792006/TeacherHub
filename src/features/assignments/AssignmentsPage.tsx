@@ -26,11 +26,13 @@ import {
   initialMembers,
   initialDepartmentSettings,
 } from '../../lib/mockData';
+import { useAppContext } from '../../app/AppContext';
 
 const STORAGE_KEY_ASSIGNMENTS = 'tocm_teaching_assignments';
 const STORAGE_KEY_TIMETABLE = 'tocm_timetable_slots';
 
 export function AssignmentsPage() {
+  const { isLeader, canManage, currentUser } = useAppContext();
   const [viewMode, setViewMode] = useState<'assignments' | 'timetable'>('assignments');
   const [members] = useState<Member[]>(() => {
     try {
@@ -246,13 +248,15 @@ export function AssignmentsPage() {
                 <span>Thời khoá biểu</span>
               </button>
 
-              <button
-                onClick={openAddModal}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#0f1e36] text-white hover:bg-[#1a2e4c] transition-colors shadow-sm"
-              >
-                <Plus size={15} />
-                <span>+ Thêm phân công</span>
-              </button>
+              {canManage && (
+                <button
+                  onClick={openAddModal}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#0f1e36] text-white hover:bg-[#1a2e4c] transition-colors shadow-sm"
+                >
+                  <Plus size={15} />
+                  <span>+ Thêm phân công</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -268,13 +272,13 @@ export function AssignmentsPage() {
                     <th className="py-3.5 px-4 text-center">Tiết/tuần</th>
                     <th className="py-3.5 px-4">Kiêm nhiệm</th>
                     <th className="py-3.5 px-4 text-center">Quy đổi</th>
-                    <th className="py-3.5 px-4 text-right">Thao tác</th>
+                    {canManage && <th className="py-3.5 px-4 text-right">Thao tác</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {assignments.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
+                      <td colSpan={canManage ? 7 : 6} className="py-12 text-center text-slate-400 text-xs">
                         Chưa có dữ liệu phân công.
                       </td>
                     </tr>
@@ -304,24 +308,26 @@ export function AssignmentsPage() {
                             {item.totalConvertedPeriods} tiết
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => openEditModal(item)}
-                              className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-                              title="Chỉnh sửa"
-                            >
-                              <Edit2 size={14} />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteAssignment(item.id)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-                              title="Xoá"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </td>
+                        {canManage && (
+                          <td className="py-3.5 px-4 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                onClick={() => openEditModal(item)}
+                                className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                                title="Chỉnh sửa"
+                              >
+                                <Edit2 size={14} />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteAssignment(item.id)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                                title="Xoá"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     ))
                   )}

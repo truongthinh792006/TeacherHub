@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { initialMembers } from '../../lib/mockData';
+import { useAppContext } from '../../app/AppContext';
 
 const STORAGE_KEY_KPI_RECORDS = 'tocm_kpi_records';
 
@@ -30,6 +31,7 @@ export interface KPILogEntry {
 }
 
 export function KPIPage() {
+  const { isLeader, canManage, currentUser } = useAppContext();
   const [selectedMonth, setSelectedMonth] = useState<string>('Tháng 9/2026');
 
   const [kpiLogs, setKpiLogs] = useState<KPILogEntry[]>(() => {
@@ -178,13 +180,15 @@ export function KPIPage() {
             <option value="Học kỳ 1">Học kỳ 1 (Tổng kết)</option>
           </select>
 
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
-          >
-            <Plus size={14} />
-            <span>+ Ghi nhận Điểm thi đua</span>
-          </button>
+          {canManage && (
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+            >
+              <Plus size={14} />
+              <span>+ Ghi nhận Điểm thi đua</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -199,54 +203,64 @@ export function KPIPage() {
                 : 'border-slate-200 dark:border-slate-800'
             }`}
           >
-            {index === 0 && (
-              <div className="absolute top-3 right-3 text-amber-500">
-                <Star size={18} className="fill-amber-400" />
-              </div>
-            )}
-
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[#0f1e36] text-white flex items-center justify-center font-bold text-sm">
-                #{index + 1}
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-6 h-6 rounded-full flex items-center justify-center font-black text-xs ${
+                    index === 0
+                      ? 'bg-amber-400 text-slate-950'
+                      : index === 1
+                      ? 'bg-slate-300 text-slate-900'
+                      : 'bg-amber-700 text-white'
+                  }`}
+                >
+                  #{index + 1}
+                </span>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
                   {item.member.name}
                 </h3>
-                <p className="text-[11px] text-slate-400">
-                  {item.member.role === 'to_truong' ? 'Tổ trưởng' : item.member.role === 'to_pho' ? 'Tổ phó' : 'Giáo viên'}
-                </p>
               </div>
-            </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
-              <span className="text-slate-500 font-medium">Tổng điểm thi đua:</span>
-              <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
-                {item.totalScore} đ
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  item.rank === 'Hoàn thành Xuất sắc'
+                    ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200'
+                    : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-200'
+                }`}
+              >
+                {item.rank}
               </span>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-500">
-              <span className="text-emerald-600 font-semibold">+{item.plusPoints}đ</span>
-              <span className="text-rose-600 font-semibold">-{item.minusPoints}đ</span>
-              <span className="px-2 py-0.5 bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full font-bold">
-                {item.rank}
+            <div className="flex items-baseline gap-2 pt-1">
+              <span className="text-2xl font-black text-slate-900 dark:text-white">
+                {item.totalScore}
+              </span>
+              <span className="text-xs text-slate-400">điểm</span>
+              <span className="text-xs text-emerald-600 font-semibold ml-auto">
+                +{item.plusPoints}
+              </span>
+              <span className="text-xs text-rose-600 font-semibold">
+                -{item.minusPoints}
               </span>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Emulation Logs List */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+      {/* History Log */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          Nhật ký cộng / trừ điểm thi đua gần đây
+          Nhật ký điểm thưởng / phạt gần đây
         </h3>
 
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="space-y-2">
           {kpiLogs.map((log) => (
-            <div key={log.id} className="py-3 flex items-center justify-between text-xs gap-3">
-              <div className="flex items-center gap-3">
+            <div
+              key={log.id}
+              className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs border border-slate-100 dark:border-slate-800"
+            >
+              <div className="flex items-center gap-2.5">
                 <div
                   className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${
                     log.type === 'PLUS'
@@ -265,13 +279,15 @@ export function KPIPage() {
                 </div>
               </div>
 
-              <button
-                onClick={() => handleDeleteLog(log.id)}
-                className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
-                title="Xoá"
-              >
-                <Trash2 size={13} />
-              </button>
+              {canManage && (
+                <button
+                  onClick={() => handleDeleteLog(log.id)}
+                  className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
+                  title="Xoá"
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
             </div>
           ))}
         </div>

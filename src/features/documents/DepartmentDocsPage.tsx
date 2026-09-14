@@ -13,6 +13,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 
+import { useAppContext } from '../../app/AppContext';
+
 const STORAGE_KEY_DEPT_DOCS = 'tocm_department_documents';
 
 export interface DepartmentDocItem {
@@ -26,6 +28,7 @@ export interface DepartmentDocItem {
 }
 
 export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategory?: string }) {
+  const { isLeader, canManage, currentUser } = useAppContext();
   const [categoryFilter, setCategoryFilter] = useState<string>(initialCategory);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -255,13 +258,15 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
                   <ExternalLink size={12} />
                   <span>Mở xem</span>
                 </a>
-                <button
-                  onClick={() => handleDelete(doc.id)}
-                  className="p-1 text-slate-400 hover:text-rose-600 rounded"
-                  title="Xoá"
-                >
-                  <Trash2 size={13} />
-                </button>
+                {(canManage || doc.author === currentUser?.name) && (
+                  <button
+                    onClick={() => handleDelete(doc.id)}
+                    className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                    title="Xoá"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                )}
               </div>
             </div>
           </div>

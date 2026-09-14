@@ -19,10 +19,12 @@ import {
 } from 'lucide-react';
 import { DepartmentTask, Member, TaskPriority, TaskStatus } from '../../types';
 import { initialDepartmentTasks, initialMembers } from '../../lib/mockData';
+import { useAppContext } from '../../app/AppContext';
 
 const STORAGE_KEY_TASKS = 'tocm_department_tasks';
 
 export function DepartmentTasksPage() {
+  const { isLeader, canManage, currentUser } = useAppContext();
   const [members] = useState<Member[]>(() => {
     try {
       const saved = localStorage.getItem('tocm_members');
@@ -201,13 +203,15 @@ export function DepartmentTasksPage() {
         <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
           Công việc của tổ
         </h1>
-        <button
-          onClick={openAddModal}
-          className="px-4 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
-        >
-          <Plus size={15} />
-          <span>+ Thêm công việc</span>
-        </button>
+        {canManage && (
+          <button
+            onClick={openAddModal}
+            className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+          >
+            <Plus size={15} />
+            <span>+ Thêm công việc</span>
+          </button>
+        )}
       </div>
 
       {/* Status Filter Tabs (if tasks exist) */}
@@ -282,20 +286,25 @@ export function DepartmentTasksPage() {
                     <option value="Hoàn thành">Hoàn thành</option>
                   </select>
 
-                  <button
-                    onClick={() => openEditModal(task)}
-                    className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-                    title="Sửa công việc"
-                  >
-                    <Edit2 size={14} />
-                  </button>
-                  <button
-                    onClick={() => handleDeleteTask(task.id)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-                    title="Xoá công việc"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  {(canManage || task.leaderId === currentUser?.id) && (
+                    <button
+                      onClick={() => openEditModal(task)}
+                      className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                      title="Sửa công việc"
+                    >
+                      <Edit2 size={14} />
+                    </button>
+                  )}
+
+                  {canManage && (
+                    <button
+                      onClick={() => handleDeleteTask(task.id)}
+                      className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                      title="Xoá công việc"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
                 </div>
               </div>
 

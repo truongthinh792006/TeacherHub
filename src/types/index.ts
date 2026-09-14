@@ -375,6 +375,11 @@ export interface GlobalFocus {
 }
 
 export interface AppContextType {
+  currentUser: Member | null;
+  isLeader: boolean;
+  isDeputy: boolean;
+  canManage: boolean;
+  canApprove: boolean;
   darkMode: boolean;
   toggleDarkMode: () => void;
   activeTab: string;

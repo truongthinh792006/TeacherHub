@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Member, Role } from '../../types';
 import { initialMembers } from '../../lib/mockData';
+import { useAppContext } from '../../app/AppContext';
 
 const STORAGE_KEY_MEMBERS = 'tocm_members';
 
@@ -24,6 +25,7 @@ export interface PersonnelMembersPageProps {
 }
 
 export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersPageProps) {
+  const { isLeader, currentUser } = useAppContext();
   const [members, setMembers] = useState<Member[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_MEMBERS);
@@ -231,113 +233,142 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
             <span>Tải danh sách</span>
           </button>
 
-          <button
-            onClick={openAddModal}
-            className="px-4 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
-          >
-            <Plus size={14} />
-            <span>+ Thêm giáo viên</span>
-          </button>
+          {isLeader && (
+            <button
+              onClick={openAddModal}
+              className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+            >
+              <Plus size={14} />
+              <span>+ Thêm giáo viên</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Subtitle Instruction Note */}
       <div className="p-3 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-        Bấm <em>"Cấp quyền duyệt tài liệu"</em> để uỷ quyền cho tổ phó (hoặc ai đó) được duyệt hồ sơ nộp sản phẩm thay bạn.{' '}
-        <em>"Vô hiệu hoá"</em> dùng khi ai đó chuyển trường/nghỉ việc — họ không đăng nhập được nữa nhưng dữ liệu cũ vẫn giữ nguyên.
+        {isLeader ? (
+          <>
+            Bấm <em>"Cấp quyền duyệt tài liệu"</em> để uỷ quyền cho tổ phó (hoặc ai đó) được duyệt hồ sơ nộp sản phẩm thay bạn.{' '}
+            <em>"Vô hiệu hoá"</em> dùng khi ai đó chuyển trường/nghỉ việc — họ không đăng nhập được nữa nhưng dữ liệu cũ vẫn giữ nguyên.
+          </>
+        ) : (
+          <span className="text-slate-700 dark:text-slate-300">
+            ℹ️ <strong>Chế độ Giáo viên:</strong> Bạn đang xem danh sách nhân sự tổ chuyên môn. Quyền thêm giáo viên, cấp tài khoản và uỷ quyền duyệt thuộc về Tổ trưởng.
+          </span>
+        )}
       </div>
 
       {/* Member Cards List */}
       <div className="space-y-3 pt-1">
-        {members.map((member) => (
-          <div
-            key={member.id}
-            className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
-              !member.isActive ? 'opacity-50 grayscale' : 'hover:border-slate-300 dark:hover:border-slate-700'
-            }`}
-          >
-            {/* Left: Avatar + Info */}
-            <div className="flex items-center gap-3.5">
-              {/* Avatar circle */}
-              <div className="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 font-bold text-base shadow-sm flex-shrink-0">
-                {member.name.charAt(0).toUpperCase()}
+        {members.map((member) => {
+          const isMe = currentUser?.id === member.id;
+          const canEditThisMember = isLeader || isMe;
+
+          return (
+            <div
+              key={member.id}
+              className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                !member.isActive ? 'opacity-50 grayscale' : 'hover:border-slate-300 dark:hover:border-slate-700'
+              } ${isMe ? 'ring-2 ring-amber-400/40' : ''}`}
+            >
+              {/* Left: Avatar + Info */}
+              <div className="flex items-center gap-3.5">
+                {/* Avatar circle */}
+                <div className="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 font-bold text-base shadow-sm flex-shrink-0">
+                  {member.name.charAt(0).toUpperCase()}
+                </div>
+
+                {/* Names & Badges */}
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                      {member.name}
+                      {isMe && (
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 font-black">
+                          Tôi
+                        </span>
+                      )}
+                    </h3>
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${getRoleBadge(
+                        member.role,
+                      )}`}
+                    >
+                      {getRoleLabel(member.role)}
+                    </span>
+                    {member.canApproveDocuments && member.role !== 'to_truong' && (
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200">
+                        Có quyền duyệt
+                      </span>
+                    )}
+                    {!member.isActive && (
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">
+                        Đã vô hiệu hoá
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
+                    <span>Thành viên • {member.subject} {member.campus ? `• ${member.campus}` : ''}</span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-200/50">
+                      <KeyRound size={11} />
+                      <span>
+                        TK: <strong>{member.username || member.email}</strong>
+                        {isLeader || isMe ? (
+                          <> | MK: <strong>{member.password || '123'}</strong></>
+                        ) : (
+                          <> | MK: <strong>••••••</strong></>
+                        )}
+                      </span>
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              {/* Names & Badges */}
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    {member.name}
-                  </h3>
-                  <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${getRoleBadge(
-                      member.role,
-                    )}`}
+              {/* Right: Actions */}
+              <div className="flex items-center gap-2 self-end sm:self-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800 w-full sm:w-auto justify-end">
+                {isLeader && member.role !== 'to_truong' && (
+                  <button
+                    onClick={() => handleToggleApprove(member.id)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1 ${
+                      member.canApproveDocuments
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                    title={member.canApproveDocuments ? 'Bỏ quyền duyệt tài liệu' : 'Cấp quyền duyệt tài liệu'}
                   >
-                    {getRoleLabel(member.role)}
-                  </span>
-                  {member.canApproveDocuments && member.role !== 'to_truong' && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200">
-                      Có quyền duyệt
-                    </span>
-                  )}
-                  {!member.isActive && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">
-                      Đã vô hiệu hoá
-                    </span>
-                  )}
-                </div>
+                    <ShieldCheck size={13} />
+                    <span>{member.canApproveDocuments ? 'Đã cấp quyền' : 'Cấp quyền duyệt'}</span>
+                  </button>
+                )}
 
-                <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
-                  <span>Thành viên • {member.subject} {member.campus ? `• ${member.campus}` : ''}</span>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-200/50">
-                    <KeyRound size={11} />
-                    <span>TK: <strong>{member.username || member.email}</strong> | MK: <strong>{member.password || '123'}</strong></span>
-                  </span>
-                </div>
+                {isLeader && member.role !== 'to_truong' && (
+                  <button
+                    onClick={() => handleToggleActive(member.id)}
+                    className={`p-1.5 rounded-lg text-xs transition-colors ${
+                      member.isActive
+                        ? 'text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        : 'text-emerald-600 hover:bg-emerald-50'
+                    }`}
+                    title={member.isActive ? 'Vô hiệu hoá tài khoản' : 'Kích hoạt lại'}
+                  >
+                    <UserX size={15} />
+                  </button>
+                )}
+
+                {canEditThisMember && (
+                  <button
+                    onClick={() => openEditModal(member)}
+                    className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    Sửa
+                  </button>
+                )}
               </div>
             </div>
-
-            {/* Right: Actions */}
-            <div className="flex items-center gap-2 self-end sm:self-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800 w-full sm:w-auto justify-end">
-              {member.role !== 'to_truong' && (
-                <button
-                  onClick={() => handleToggleApprove(member.id)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1 ${
-                    member.canApproveDocuments
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                  }`}
-                  title={member.canApproveDocuments ? 'Bỏ quyền duyệt tài liệu' : 'Cấp quyền duyệt tài liệu'}
-                >
-                  <ShieldCheck size={13} />
-                  <span>{member.canApproveDocuments ? 'Đã cấp quyền' : 'Cấp quyền duyệt'}</span>
-                </button>
-              )}
-
-              {member.role !== 'to_truong' && (
-                <button
-                  onClick={() => handleToggleActive(member.id)}
-                  className={`p-1.5 rounded-lg text-xs transition-colors ${
-                    member.isActive
-                      ? 'text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      : 'text-emerald-600 hover:bg-emerald-50'
-                  }`}
-                  title={member.isActive ? 'Vô hiệu hoá tài khoản' : 'Kích hoạt lại'}
-                >
-                  <UserX size={15} />
-                </button>
-              )}
-
-              <button
-                onClick={() => openEditModal(member)}
-                className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                Sửa
-              </button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* MODAL: THÊM / SỬA GIÁO VIÊN */}

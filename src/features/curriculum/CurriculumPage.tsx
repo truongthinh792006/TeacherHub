@@ -23,6 +23,7 @@ import { PPCTPlan, PPCTLesson, Member, GradeLevel, LessonEvaluationRecord } from
 import { initialMembers } from '../../lib/mockData';
 import { presetGrade10, presetGrade12 } from '../ppct/ppctPresets';
 import { AILessonPlanModal } from './AILessonPlanModal';
+import { useAppContext } from '../../app/AppContext';
 
 const STORAGE_KEY_CURRICULUM_PPCT = 'tocm_curriculum_ppct';
 const STORAGE_KEY_LESSON_PLANS = 'tocm_lesson_plans_5512';
@@ -44,6 +45,7 @@ export interface LessonPlanSubmission {
 }
 
 export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 'giao-an' | 'thao-giang' }) {
+  const { isLeader, isDeputy, canManage, canApprove, currentUser } = useAppContext();
   const [activeTab, setActiveTab] = useState<'khgd' | 'giao-an' | 'thao-giang'>(initialTab);
 
   // ---------------------------------------------------------------------------
@@ -206,8 +208,8 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
 
     const newSub: LessonPlanSubmission = {
       id: 'sub-' + Date.now(),
-      teacherId: 'mem-1',
-      teacherName: 'Bùi Thị Yến Nhi',
+      teacherId: currentUser?.id || 'mem-1',
+      teacherName: currentUser?.name || 'Giáo viên',
       title: subFormTitle.trim(),
       grade: subFormGrade,
       lessonNumber: subFormLessonNum.trim() || 'Tiết 1',
@@ -231,8 +233,8 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
           ? {
               ...s,
               status: action,
-              reviewerName: 'Tổ trưởng chuyên môn',
-              feedback: reviewFeedback.trim(),
+              reviewerName: currentUser?.name || 'Bùi Thị Yến Nhi',
+              feedback: reviewFeedback.trim() || (action === 'DA_DUYET' ? 'Đã duyệt' : 'Yêu cầu bổ sung mục tiêu bài học'),
               reviewedAt: new Date().toISOString().split('T')[0],
             }
           : s,
@@ -513,15 +515,21 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
                       <span>Xem giáo án</span>
                     </a>
                     {sub.status === 'CHO_DUYET' && (
-                      <button
-                        onClick={() => {
-                          setReviewingSub(sub);
-                          setReviewFeedback('');
-                        }}
-                        className="px-3 py-1.5 bg-[#0f1e36] text-white hover:bg-[#1a2e4c] rounded-lg text-xs font-semibold"
-                      >
-                        Duyệt / Nhận xét
-                      </button>
+                      canApprove ? (
+                        <button
+                          onClick={() => {
+                            setReviewingSub(sub);
+                            setReviewFeedback('');
+                          }}
+                          className="px-3 py-1.5 bg-[#0f1e36] text-white hover:bg-[#1a2e4c] rounded-lg text-xs font-semibold"
+                        >
+                          Duyệt / Nhận xét
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-amber-700 dark:text-amber-300 font-medium px-2.5 py-1 bg-amber-50 dark:bg-amber-950/40 rounded-lg border border-amber-200/50">
+                          Chờ tổ trưởng duyệt
+                        </span>
+                      )
                     )}
                   </div>
                 </div>
@@ -549,13 +557,15 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
             <p className="text-xs text-slate-500">
               Phiếu đánh giá tiết dạy chuẩn 4 tiêu chí theo Công văn 5555/BGDĐT (Thang điểm 20).
             </p>
-            <button
-              onClick={() => setIsEvalModalOpen(true)}
-              className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
-            >
-              <Plus size={14} />
-              <span>+ Tạo phiếu đánh giá mới</span>
-            </button>
+            {canApprove && (
+              <button
+                onClick={() => setIsEvalModalOpen(true)}
+                className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+              >
+                <Plus size={14} />
+                <span>+ Tạo phiếu đánh giá mới</span>
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-3">
