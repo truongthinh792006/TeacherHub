@@ -20,7 +20,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 
-export const firebaseConfig = {
+export const DEFAULT_FIREBASE_CONFIG = {
   apiKey: "AIzaSyAo96avAlCIfyYrti_pieUGMCeHZfBNhTs",
   authDomain: "teacherhub-cloud.firebaseapp.com",
   projectId: "teacherhub-cloud",
@@ -29,6 +29,45 @@ export const firebaseConfig = {
   appId: "1:487700983191:web:038ea3d4c2969b49fa68d2",
   measurementId: "G-2RYN2W3BYD"
 };
+
+const FIREBASE_CONFIG_KEY = 'tocm_custom_firebase_config';
+
+export function getStoredFirebaseConfig() {
+  try {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(FIREBASE_CONFIG_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.apiKey && (parsed.projectId || parsed.authDomain)) {
+          return { ...DEFAULT_FIREBASE_CONFIG, ...parsed };
+        }
+      }
+    }
+  } catch (e) {
+    console.error('Error reading custom firebase config:', e);
+  }
+  return DEFAULT_FIREBASE_CONFIG;
+}
+
+export function saveStoredFirebaseConfig(config: Partial<typeof DEFAULT_FIREBASE_CONFIG>) {
+  try {
+    localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(config));
+    window.location.reload();
+  } catch (e) {
+    console.error('Error saving custom firebase config:', e);
+  }
+}
+
+export function resetStoredFirebaseConfig() {
+  try {
+    localStorage.removeItem(FIREBASE_CONFIG_KEY);
+    window.location.reload();
+  } catch (e) {
+    console.error('Error resetting firebase config:', e);
+  }
+}
+
+export const firebaseConfig = getStoredFirebaseConfig();
 
 // Initialize Firebase App
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);

@@ -28,6 +28,12 @@ import { StorageService } from '../../lib/storage.service';
 import { validateBackupData } from '../../lib/backup.validator';
 import { BackupData, BackupValidationResult, SafetySnapshotInfo } from '../../types';
 import { getGeminiApiKey, setGeminiApiKey } from '../../lib/gemini.service';
+import {
+  getStoredFirebaseConfig,
+  saveStoredFirebaseConfig,
+  resetStoredFirebaseConfig,
+  DEFAULT_FIREBASE_CONFIG,
+} from '../../lib/firebase';
 
 export function SettingsPage() {
   const {
@@ -54,6 +60,10 @@ export function SettingsPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [geminiKeyInput, setGeminiKeyInput] = useState<string>(() => getGeminiApiKey());
   const [showKeyText, setShowKeyText] = useState<boolean>(false);
+  const [showFirebaseConfig, setShowFirebaseConfig] = useState<boolean>(false);
+  const [fbConfigInput, setFbConfigInput] = useState(() =>
+    JSON.stringify(getStoredFirebaseConfig(), null, 2),
+  );
   const [snapshotInfo, setSnapshotInfo] = useState<SafetySnapshotInfo | null>(() =>
     StorageService.getSafetySnapshotInfo(),
   );
@@ -351,6 +361,64 @@ export function SettingsPage() {
               </button>
             </div>
           )}
+
+          {/* Firebase SDK Config Inspector & Custom Setup */}
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => setShowFirebaseConfig((prev) => !prev)}
+              className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+            >
+              <span>⚙️ {showFirebaseConfig ? 'Ẩn cấu hình Firebase Project SDK' : 'Tùy chỉnh cấu hình Firebase Project SDK'}</span>
+            </button>
+
+            {showFirebaseConfig && (
+              <div className="mt-3 p-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3 animate-in fade-in duration-200">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Firebase Web App Configuration (JSON)
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetStoredFirebaseConfig();
+                      showToast('✓ Đã khôi phục cấu hình Firebase mặc định!');
+                    }}
+                    className="text-[10px] text-slate-500 hover:text-red-500 underline"
+                  >
+                    Khôi phục mặc định
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Lấy tại: <strong>Firebase Console</strong> → <strong>Project Settings (⚙️)</strong> → Mục <strong>Your apps (Web)</strong> → Chọn <strong>Config</strong>.
+                </p>
+                <textarea
+                  rows={8}
+                  value={fbConfigInput}
+                  onChange={(e) => setFbConfigInput(e.target.value)}
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-amber-500"
+                  placeholder={`{\n  "apiKey": "AIzaSy...",\n  "authDomain": "...",\n  "projectId": "..."\n}`}
+                />
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      try {
+                        const parsed = JSON.parse(fbConfigInput);
+                        saveStoredFirebaseConfig(parsed);
+                      } catch (err: unknown) {
+                        const msg = err instanceof Error ? err.message : 'JSON không hợp lệ';
+                        showToast(`❌ Lỗi định dạng JSON: ${msg}`);
+                      }
+                    }}
+                    className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition-all shadow-sm"
+                  >
+                    Lưu & Khởi động lại Firebase
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* 2. Trợ lý AI Chuyên Môn (Google Gemini API) */}
