@@ -243,7 +243,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Thầy Nguyễn Văn A"
+                  placeholder="VD: Cô Bùi Thị Yến Nhi"
                   className={`${inputClass} pl-10 min-h-[40px] text-xs`}
                 />
               </div>

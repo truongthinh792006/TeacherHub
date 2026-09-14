@@ -177,7 +177,7 @@ export function LessonObservationForm({
                 type="text"
                 value={teacherName}
                 onChange={(e) => setTeacherName(e.target.value)}
-                placeholder="VD: Thầy Nguyễn Văn A"
+                placeholder="VD: Cô Bùi Thị Kiều Oanh"
                 className={inputClass}
                 required
               />
@@ -190,7 +190,7 @@ export function LessonObservationForm({
                 type="text"
                 value={observerName}
                 onChange={(e) => setObserverName(e.target.value)}
-                placeholder="VD: Cô Trần Thị B (Tổ trưởng)"
+                placeholder="VD: Cô Bùi Thị Yến Nhi (Tổ trưởng)"
                 className={inputClass}
               />
             </div>

@@ -101,7 +101,7 @@ export function TeacherAssignmentModal({
               type="text"
               value={teacherName}
               onChange={(e) => setTeacherName(e.target.value)}
-              placeholder="VD: Thầy Nguyễn Văn A"
+              placeholder="VD: Cô Bùi Thị Kiều Oanh"
               className={inputClass}
               required
             />
