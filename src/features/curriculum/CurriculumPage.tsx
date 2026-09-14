@@ -83,7 +83,16 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
   const [submissions, setSubmissions] = useState<LessonPlanSubmission[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_LESSON_PLANS);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const cleaned = saved
+          .replace(/Nguyễn Trường Thịnh/g, 'Bùi Thị Yến Nhi')
+          .replace(/Trường Thịnh/g, 'Bùi Thị Yến Nhi')
+          .replace(/Trần Thị Mai Lan/g, 'Bùi Thị Kiều Oanh')
+          .replace(/Mai Lan/g, 'Bùi Thị Kiều Oanh')
+          .replace(/Lê Hoàng Nam/g, 'Đặng Thị Thúy Giang')
+          .replace(/Hoàng Nam/g, 'Đặng Thị Thúy Giang');
+        return JSON.parse(cleaned);
+      }
     } catch (e) {
       console.error(e);
     }
@@ -122,7 +131,16 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
   const [evaluations, setEvaluations] = useState<LessonEvaluationRecord[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_EVALUATIONS);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const cleaned = saved
+          .replace(/Nguyễn Trường Thịnh/g, 'Bùi Thị Yến Nhi')
+          .replace(/Trường Thịnh/g, 'Bùi Thị Yến Nhi')
+          .replace(/Trần Thị Mai Lan/g, 'Bùi Thị Kiều Oanh')
+          .replace(/Mai Lan/g, 'Bùi Thị Kiều Oanh')
+          .replace(/Lê Hoàng Nam/g, 'Đặng Thị Thúy Giang')
+          .replace(/Hoàng Nam/g, 'Đặng Thị Thúy Giang');
+        return JSON.parse(cleaned);
+      }
     } catch (e) {
       console.error(e);
     }

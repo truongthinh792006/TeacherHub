@@ -35,7 +35,16 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
   const [docs, setDocs] = useState<DepartmentDocItem[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_DEPT_DOCS);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const cleaned = saved
+          .replace(/Nguyễn Trường Thịnh/g, 'Bùi Thị Yến Nhi')
+          .replace(/Trường Thịnh/g, 'Bùi Thị Yến Nhi')
+          .replace(/Trần Thị Mai Lan/g, 'Bùi Thị Kiều Oanh')
+          .replace(/Mai Lan/g, 'Bùi Thị Kiều Oanh')
+          .replace(/Lê Hoàng Nam/g, 'Đặng Thị Thúy Giang')
+          .replace(/Hoàng Nam/g, 'Đặng Thị Thúy Giang');
+        return JSON.parse(cleaned);
+      }
     } catch (e) {
       console.error(e);
     }

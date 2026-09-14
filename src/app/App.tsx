@@ -73,10 +73,39 @@ import {
 // Initialize default mock data into LocalStorage on first launch and auto-migrate old versions
 (() => {
   if (typeof window !== 'undefined') {
-    const CURRENT_DATA_VERSION = '2026_09_14_v3';
+    const CURRENT_DATA_VERSION = '2026_09_14_v4';
     const savedVersion = localStorage.getItem('tocm_data_version');
 
-    // If version is missing or old, check if members contain obsolete names
+    // Universal replacement map for any obsolete teacher names
+    const sanitizeString = (str: string): string => {
+      return str
+        .replace(/Nguyễn Trường Thịnh/g, 'Bùi Thị Yến Nhi')
+        .replace(/Trần Thị Mai Lan/g, 'Bùi Thị Kiều Oanh')
+        .replace(/Lê Hoàng Nam/g, 'Đặng Thị Thúy Giang')
+        .replace(/truongthinh@/g, 'yennhi@')
+        .replace(/mailan@/g, 'kieuoanh@')
+        .replace(/hoangnam@/g, 'thuygiang@')
+        .replace(/"username":\s*"truongthinh"/g, '"username":"yennhi"')
+        .replace(/"username":\s*"mailan"/g, '"username":"kieuoanh"')
+        .replace(/"username":\s*"hoangnam"/g, '"username":"thuygiang"');
+    };
+
+    // Scrub all localStorage keys for any obsolete teacher names
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key) {
+          const val = localStorage.getItem(key);
+          if (val && (val.includes('Trường Thịnh') || val.includes('Mai Lan') || val.includes('Hoàng Nam') || val.includes('truongthinh'))) {
+            localStorage.setItem(key, sanitizeString(val));
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Storage scrubber error:', e);
+    }
+
+    // If version is missing or old, refresh default datasets
     let needsMigration = savedVersion !== CURRENT_DATA_VERSION;
     try {
       const savedMembers = localStorage.getItem('tocm_members');
