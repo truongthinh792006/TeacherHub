@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   User,
@@ -15,6 +15,7 @@ import {
 import { StorageService } from '../../lib/storage.service';
 import { BackupData } from '../../types';
 import { getGeminiApiKey, setGeminiApiKey } from '../../lib/gemini.service';
+import { useAppContext } from '../../app/AppContext';
 
 // ---------------------------------------------------------------------------
 // 1. HƯỚNG DẪN SỬ DỤNG MODAL
@@ -86,11 +87,21 @@ export function GuideModal({ isOpen, onClose }: { isOpen: boolean; onClose: () =
 // 2. HỒ SƠ CỦA TÔI MODAL
 // ---------------------------------------------------------------------------
 export function ProfileModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const [name, setName] = useState('Bùi Thị Yến Nhi');
-  const [email, setEmail] = useState('yennhi@tochuyenmon.edu.vn');
-  const [phone, setPhone] = useState('0912 345 678');
-  const [subject, setSubject] = useState('Tin học');
+  const { currentUser } = useAppContext();
+  const [name, setName] = useState(currentUser?.name || 'Bùi Thị Yến Nhi');
+  const [email, setEmail] = useState(currentUser?.email || 'yennhi@tochuyenmon.edu.vn');
+  const [phone, setPhone] = useState(currentUser?.phone || '0912 345 678');
+  const [subject, setSubject] = useState(currentUser?.subject || 'Tin học');
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (currentUser) {
+      setName(currentUser.name);
+      setEmail(currentUser.email);
+      setPhone(currentUser.phone || '');
+      setSubject(currentUser.subject || 'Tin học');
+    }
+  }, [currentUser, isOpen]);
 
   if (!isOpen) return null;
 

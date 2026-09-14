@@ -70,23 +70,52 @@ import {
   initialDepartmentSettings,
 } from '../lib/mockData';
 
-// Initialize default mock data into LocalStorage on first launch
+// Initialize default mock data into LocalStorage on first launch and auto-migrate old versions
 (() => {
   if (typeof window !== 'undefined') {
-    if (!localStorage.getItem('tocm_members')) {
+    const CURRENT_DATA_VERSION = '2026_09_14_v3';
+    const savedVersion = localStorage.getItem('tocm_data_version');
+
+    // If version is missing or old, check if members contain obsolete names
+    let needsMigration = savedVersion !== CURRENT_DATA_VERSION;
+    try {
+      const savedMembers = localStorage.getItem('tocm_members');
+      if (!savedMembers || savedMembers.includes('Mai Lan') || savedMembers.includes('Hoàng Nam') || savedMembers.includes('Trường Thịnh')) {
+        needsMigration = true;
+      }
+    } catch {
+      needsMigration = true;
+    }
+
+    if (needsMigration) {
       localStorage.setItem('tocm_members', JSON.stringify(initialMembers));
-    }
-    if (!localStorage.getItem('tocm_teaching_assignments')) {
       localStorage.setItem('tocm_teaching_assignments', JSON.stringify(initialTeachingAssignments));
-    }
-    if (!localStorage.getItem('tocm_department_tasks')) {
       localStorage.setItem('tocm_department_tasks', JSON.stringify(initialDepartmentTasks));
-    }
-    if (!localStorage.getItem('tocm_announcements')) {
       localStorage.setItem('tocm_announcements', JSON.stringify(initialAnnouncements));
-    }
-    if (!localStorage.getItem('tocm_timetable_slots')) {
       localStorage.setItem('tocm_timetable_slots', JSON.stringify(initialTimetableSlots));
+      localStorage.setItem('tocm_department_settings', JSON.stringify(initialDepartmentSettings));
+
+      try {
+        const currentSaved = localStorage.getItem('tocm_current_user');
+        if (currentSaved) {
+          const parsed = JSON.parse(currentSaved);
+          if (
+            parsed.name?.includes('Thịnh') ||
+            parsed.name?.includes('Lan') ||
+            parsed.name?.includes('Nam') ||
+            parsed.name?.includes('Nguyễn')
+          ) {
+            const matched =
+              initialMembers.find((m) => m.id === parsed.id || m.role === parsed.role) ||
+              initialMembers[0];
+            localStorage.setItem('tocm_current_user', JSON.stringify(matched));
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+
+      localStorage.setItem('tocm_data_version', CURRENT_DATA_VERSION);
     }
   }
 })();
