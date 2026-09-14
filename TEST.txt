@@ -1,0 +1,3 @@
+npm.cmd run preview
+npm.cmd run build
+npm.cmd run dev

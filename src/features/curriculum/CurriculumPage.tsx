@@ -1,0 +1,853 @@
+import React, { useState, useEffect } from 'react';
+import {
+  BookOpen,
+  FileCheck,
+  Award,
+  Plus,
+  Edit2,
+  Trash2,
+  ExternalLink,
+  CheckCircle2,
+  AlertCircle,
+  FileText,
+  Clock,
+  Calendar,
+  Layers,
+  ChevronRight,
+  X,
+  Eye,
+  Send,
+} from 'lucide-react';
+import { PPCTPlan, PPCTLesson, Member, GradeLevel, LessonEvaluationRecord } from '../../types';
+import { initialMembers } from '../../lib/mockData';
+import { presetGrade10, presetGrade12 } from '../ppct/ppctPresets';
+
+const STORAGE_KEY_CURRICULUM_PPCT = 'tocm_curriculum_ppct';
+const STORAGE_KEY_LESSON_PLANS = 'tocm_lesson_plans_5512';
+const STORAGE_KEY_EVALUATIONS = 'tocm_evaluations_5555';
+
+export interface LessonPlanSubmission {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  title: string;
+  grade: GradeLevel;
+  lessonNumber: string;
+  submittedAt: string;
+  docUrl: string;
+  status: 'CHO_DUYET' | 'DA_DUYET' | 'YEU_CAU_SUA';
+  reviewerName?: string;
+  feedback?: string;
+  reviewedAt?: string;
+}
+
+export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 'giao-an' | 'thao-giang' }) {
+  const [activeTab, setActiveTab] = useState<'khgd' | 'giao-an' | 'thao-giang'>(initialTab);
+
+  // ---------------------------------------------------------------------------
+  // 1. STATE: KẾ HOẠCH GIÁO DỤC (PPCT)
+  // ---------------------------------------------------------------------------
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>('10');
+  const [selectedSemester, setSelectedSemester] = useState<1 | 2>(1);
+
+  const [ppctPlans, setPpctPlans] = useState<PPCTPlan[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_CURRICULUM_PPCT);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return [
+      {
+        ...presetGrade10,
+        id: 'plan-10',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
+        ...presetGrade12,
+        id: 'plan-12',
+        createdAt: Date.now() + 1,
+        updatedAt: Date.now() + 1,
+      },
+    ];
+  });
+
+  // ---------------------------------------------------------------------------
+  // 2. STATE: KẾ HOẠCH BÀI DẠY (GIÁO ÁN 5512)
+  // ---------------------------------------------------------------------------
+  const [submissions, setSubmissions] = useState<LessonPlanSubmission[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_LESSON_PLANS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return [
+      {
+        id: 'sub-1',
+        teacherId: 'mem-1',
+        teacherName: 'Nguyễn Trường Thịnh',
+        title: 'Chủ đề 3: Cấu trúc rẽ nhánh (if-else) trong Python',
+        grade: '10',
+        lessonNumber: 'Tiết 11-12',
+        submittedAt: '2026-09-12',
+        docUrl: 'https://docs.google.com/document/d/example1',
+        status: 'DA_DUYET',
+        reviewerName: 'Trần Thị Mai Lan',
+        feedback: 'Kế hoạch bài dạy soạn theo 4 hoạt động 5512 rất chi tiết, có phiếu bài tập phân hóa.',
+        reviewedAt: '2026-09-13',
+      },
+      {
+        id: 'sub-2',
+        teacherId: 'mem-3',
+        teacherName: 'Lê Hoàng Nam',
+        title: 'Chủ đề 4: Mạng máy tính & Bảo mật thông tin',
+        grade: '12',
+        lessonNumber: 'Tiết 15-16',
+        submittedAt: '2026-09-14',
+        docUrl: 'https://docs.google.com/document/d/example2',
+        status: 'CHO_DUYET',
+      },
+    ];
+  });
+
+  // ---------------------------------------------------------------------------
+  // 3. STATE: THAO GIẢNG & ĐÁNH GIÁ TIẾT DẠY (5555)
+  // ---------------------------------------------------------------------------
+  const [evaluations, setEvaluations] = useState<LessonEvaluationRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_EVALUATIONS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return [
+      {
+        id: 'eval-1',
+        recordType: 'EVALUATION',
+        teacherName: 'Nguyễn Trường Thịnh',
+        observerName: 'Trần Thị Mai Lan',
+        className: '10A1',
+        lessonName: 'Bài 13: Cấu trúc lặp for trong Python',
+        date: '2026-09-10',
+        period: 2,
+        scorePlanning: 4.5,
+        scoreTeacherActivity: 4.5,
+        scoreStudentActivity: 4.0,
+        scoreEffectiveness: 4.0,
+        totalScore: 17.0,
+        rating: 'GIOI',
+        strengths: 'Kế hoạch bài dạy chuẩn CV 5512, học sinh thực hành trên máy tích cực, báo cáo sản phẩm rõ ràng.',
+        weaknesses: 'Cần bao quát thêm học sinh ở cuối phòng máy.',
+        recommendations: 'Bổ sung thêm bài tập phân hóa cho học sinh khá giỏi.',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+    ];
+  });
+
+  // Save to LocalStorage
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_CURRICULUM_PPCT, JSON.stringify(ppctPlans));
+  }, [ppctPlans]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_LESSON_PLANS, JSON.stringify(submissions));
+  }, [submissions]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_EVALUATIONS, JSON.stringify(evaluations));
+  }, [evaluations]);
+
+  // Modal State for Submitting Lesson Plan
+  const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
+  const [subFormTitle, setSubFormTitle] = useState('');
+  const [subFormGrade, setSubFormGrade] = useState<GradeLevel>('10');
+  const [subFormLessonNum, setSubFormLessonNum] = useState('');
+  const [subFormDocUrl, setSubFormDocUrl] = useState('');
+
+  // Modal State for Reviewing Lesson Plan
+  const [reviewingSub, setReviewingSub] = useState<LessonPlanSubmission | null>(null);
+  const [reviewFeedback, setReviewFeedback] = useState('');
+
+  // Modal State for Lesson Evaluation (5555)
+  const [isEvalModalOpen, setIsEvalModalOpen] = useState(false);
+  const [evalTeacherName, setEvalTeacherName] = useState('Nguyễn Trường Thịnh');
+  const [evalObserverName, setEvalObserverName] = useState('Trần Thị Mai Lan');
+  const [evalClass, setEvalClass] = useState('10A1');
+  const [evalLessonName, setEvalLessonName] = useState('');
+  const [evalDate, setEvalDate] = useState(new Date().toISOString().split('T')[0]);
+  const [evalPeriod, setEvalPeriod] = useState(2);
+  const [evalScore1, setEvalScore1] = useState(4.5); // Kế hoạch & Tài liệu
+  const [evalScore2, setEvalScore2] = useState(4.5); // Hoạt động giáo viên
+  const [evalScore3, setEvalScore3] = useState(4.0); // Hoạt động học sinh
+  const [evalScore4, setEvalScore4] = useState(4.0); // Hiệu quả bài dạy
+  const [evalStrengths, setEvalStrengths] = useState('');
+  const [evalWeaknesses, setEvalWeaknesses] = useState('');
+
+  // PPCT helpers
+  const currentPlan =
+    ppctPlans.find((p) => p.grade === selectedGrade) || ppctPlans[0] || presetGrade10;
+  const filteredLessons = (currentPlan?.lessons || []).filter(
+    (l) => l.semester === selectedSemester,
+  );
+
+  const handleAddSubmission = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!subFormTitle.trim()) return;
+
+    const newSub: LessonPlanSubmission = {
+      id: 'sub-' + Date.now(),
+      teacherId: 'mem-1',
+      teacherName: 'Nguyễn Trường Thịnh',
+      title: subFormTitle.trim(),
+      grade: subFormGrade,
+      lessonNumber: subFormLessonNum.trim() || 'Tiết 1',
+      submittedAt: new Date().toISOString().split('T')[0],
+      docUrl: subFormDocUrl.trim() || 'https://docs.google.com/',
+      status: 'CHO_DUYET',
+    };
+
+    setSubmissions((prev) => [newSub, ...prev]);
+    setIsSubmitModalOpen(false);
+    setSubFormTitle('');
+    setSubFormLessonNum('');
+    setSubFormDocUrl('');
+  };
+
+  const handleReviewAction = (action: 'DA_DUYET' | 'YEU_CAU_SUA') => {
+    if (!reviewingSub) return;
+    setSubmissions((prev) =>
+      prev.map((s) =>
+        s.id === reviewingSub.id
+          ? {
+              ...s,
+              status: action,
+              reviewerName: 'Tổ trưởng chuyên môn',
+              feedback: reviewFeedback.trim(),
+              reviewedAt: new Date().toISOString().split('T')[0],
+            }
+          : s,
+      ),
+    );
+    setReviewingSub(null);
+    setReviewFeedback('');
+  };
+
+  const handleSaveEvaluation = (e: React.FormEvent) => {
+    e.preventDefault();
+    const total = Number(evalScore1) + Number(evalScore2) + Number(evalScore3) + Number(evalScore4);
+    let rating: 'GIOI' | 'KHA' | 'DAT' | 'CHUA_DAT' = 'DAT';
+    if (total >= 16 && evalScore1 >= 3.5 && evalScore2 >= 3.5 && evalScore3 >= 3.5 && evalScore4 >= 3.5) {
+      rating = 'GIOI';
+    } else if (total >= 13) {
+      rating = 'KHA';
+    } else if (total >= 10) {
+      rating = 'DAT';
+    } else {
+      rating = 'CHUA_DAT';
+    }
+
+    const newEval: LessonEvaluationRecord = {
+      id: 'eval-' + Date.now(),
+      recordType: 'EVALUATION',
+      teacherName: evalTeacherName,
+      observerName: evalObserverName,
+      className: evalClass,
+      lessonName: evalLessonName || 'Tiết dạy chuyên đề',
+      date: evalDate,
+      period: Number(evalPeriod),
+      scorePlanning: Number(evalScore1),
+      scoreTeacherActivity: Number(evalScore2),
+      scoreStudentActivity: Number(evalScore3),
+      scoreEffectiveness: Number(evalScore4),
+      totalScore: total,
+      rating,
+      strengths: evalStrengths,
+      weaknesses: evalWeaknesses,
+      recommendations: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+
+    setEvaluations((prev) => [newEval, ...prev]);
+    setIsEvalModalOpen(false);
+    setEvalLessonName('');
+    setEvalStrengths('');
+    setEvalWeaknesses('');
+  };
+
+  return (
+    <div className="space-y-5 font-sans pb-12">
+      {/* Header with Title and Tabs */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+          Phân hệ Chuyên môn
+        </h1>
+
+        {/* Tab Navigation */}
+        <div className="flex bg-slate-100 dark:bg-slate-800/70 p-1 rounded-xl gap-1">
+          <button
+            onClick={() => setActiveTab('khgd')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              activeTab === 'khgd'
+                ? 'bg-white dark:bg-slate-900 text-[#0f1e36] dark:text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+            }`}
+          >
+            Kế hoạch GD (KHGD)
+          </button>
+          <button
+            onClick={() => setActiveTab('giao-an')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              activeTab === 'giao-an'
+                ? 'bg-white dark:bg-slate-900 text-[#0f1e36] dark:text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+            }`}
+          >
+            Giáo án 5512
+          </button>
+          <button
+            onClick={() => setActiveTab('thao-giang')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              activeTab === 'thao-giang'
+                ? 'bg-white dark:bg-slate-900 text-[#0f1e36] dark:text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+            }`}
+          >
+            Đánh giá tiết dạy (5555)
+          </button>
+        </div>
+      </div>
+
+      {/* ----------------------------------------------------------------- */}
+      {/* TAB 1: KẾ HOẠCH GIÁO DỤC (KHGD / PPCT) */}
+      {/* ----------------------------------------------------------------- */}
+      {activeTab === 'khgd' && (
+        <div className="space-y-4">
+          {/* Sub-header Filter Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-500">Khối lớp:</span>
+              {(['10', '11', '12'] as GradeLevel[]).map((g) => (
+                <button
+                  key={g}
+                  onClick={() => setSelectedGrade(g)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    selectedGrade === g
+                      ? 'bg-[#0f1e36] text-white shadow-sm'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                  }`}
+                >
+                  Khối {g}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-500">Học kỳ:</span>
+              <button
+                onClick={() => setSelectedSemester(1)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                  selectedSemester === 1
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                Học kỳ 1 (Tuần 1-18)
+              </button>
+              <button
+                onClick={() => setSelectedSemester(2)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                  selectedSemester === 2
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                Học kỳ 2 (Tuần 19-35)
+              </button>
+            </div>
+          </div>
+
+          {/* Table PPCT */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800 uppercase text-[11px] tracking-wider">
+                  <tr>
+                    <th className="py-3 px-4 text-center w-14">Tiết</th>
+                    <th className="py-3 px-4 text-center w-16">Tuần</th>
+                    <th className="py-3 px-4">Tên bài học / Chủ đề (GDPT 2018)</th>
+                    <th className="py-3 px-4 text-center w-20">Số tiết</th>
+                    <th className="py-3 px-4">Loại bài</th>
+                    <th className="py-3 px-4">Yêu cầu cần đạt</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filteredLessons.map((lesson) => (
+                    <tr key={lesson.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <td className="py-3 px-4 text-center font-bold text-slate-900 dark:text-white">
+                        {lesson.order}
+                      </td>
+                      <td className="py-3 px-4 text-center font-semibold text-slate-500">
+                        {lesson.week}
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-slate-800 dark:text-slate-100">
+                        {lesson.lessonName}
+                      </td>
+                      <td className="py-3 px-4 text-center font-bold text-emerald-600">
+                        {lesson.periods}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200/60">
+                          {lesson.type}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-slate-500 dark:text-slate-400">
+                        {lesson.topic || 'Theo chuẩn kiến thức kỹ năng môn Tin học'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ----------------------------------------------------------------- */}
+      {/* TAB 2: KẾ HOẠCH BÀI DẠY (GIÁO ÁN 5512) */}
+      {/* ----------------------------------------------------------------- */}
+      {activeTab === 'giao-an' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-slate-500">
+              Quản lý nộp và phê duyệt Kế hoạch bài dạy theo Công văn 5512/BGDĐT.
+            </p>
+            <button
+              onClick={() => setIsSubmitModalOpen(true)}
+              className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+            >
+              <Plus size={14} />
+              <span>+ Nộp Kế hoạch bài dạy</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3">
+            {submissions.map((sub) => (
+              <div
+                key={sub.id}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-md text-[10px]">
+                        Khối {sub.grade} • {sub.lessonNumber}
+                      </span>
+                      {sub.status === 'DA_DUYET' ? (
+                        <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold rounded-full text-[10px] flex items-center gap-1">
+                          <CheckCircle2 size={11} /> Đã duyệt
+                        </span>
+                      ) : sub.status === 'YEU_CAU_SUA' ? (
+                        <span className="px-2 py-0.5 bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 font-bold rounded-full text-[10px] flex items-center gap-1">
+                          <AlertCircle size={11} /> Yêu cầu sửa
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-bold rounded-full text-[10px] flex items-center gap-1">
+                          <Clock size={11} /> Chờ duyệt
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                      {sub.title}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Giáo viên nộp: <strong>{sub.teacherName}</strong> • Ngày nộp: {sub.submittedAt}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={sub.docUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-lg text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1"
+                    >
+                      <ExternalLink size={13} />
+                      <span>Xem giáo án</span>
+                    </a>
+                    {sub.status === 'CHO_DUYET' && (
+                      <button
+                        onClick={() => {
+                          setReviewingSub(sub);
+                          setReviewFeedback('');
+                        }}
+                        className="px-3 py-1.5 bg-[#0f1e36] text-white hover:bg-[#1a2e4c] rounded-lg text-xs font-semibold"
+                      >
+                        Duyệt / Nhận xét
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {sub.feedback && (
+                  <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl text-xs space-y-1">
+                    <p className="font-bold text-slate-700 dark:text-slate-300">
+                      Nhận xét của {sub.reviewerName || 'Tổ trưởng'} ({sub.reviewedAt}):
+                    </p>
+                    <p className="text-slate-600 dark:text-slate-400 italic">"{sub.feedback}"</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ----------------------------------------------------------------- */}
+      {/* TAB 3: THAO GIẢNG & ĐÁNH GIÁ TIẾT DẠY (5555) */}
+      {/* ----------------------------------------------------------------- */}
+      {activeTab === 'thao-giang' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-slate-500">
+              Phiếu đánh giá tiết dạy chuẩn 4 tiêu chí theo Công văn 5555/BGDĐT (Thang điểm 20).
+            </p>
+            <button
+              onClick={() => setIsEvalModalOpen(true)}
+              className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+            >
+              <Plus size={14} />
+              <span>+ Tạo phiếu đánh giá mới</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3">
+            {evaluations.map((evalItem) => (
+              <div
+                key={evalItem.id}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm text-slate-900 dark:text-white">
+                        {evalItem.lessonName}
+                      </span>
+                      <span
+                        className={`text-xs font-black px-2.5 py-0.5 rounded-full ${
+                          evalItem.rating === 'GIOI'
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            : 'bg-blue-100 text-blue-800'
+                        }`}
+                      >
+                        Xếp loại: {evalItem.rating === 'GIOI' ? 'GIỎI' : evalItem.rating} (
+                        {evalItem.totalScore}/20 điểm)
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 pt-1">
+                      Giáo viên dạy: <strong>{evalItem.teacherName}</strong> • Người dự:{' '}
+                      {evalItem.observerName} • Lớp {evalItem.className} • Ngày: {evalItem.date}
+                    </p>
+                  </div>
+                </div>
+
+                {/* 4 Criteria Scores */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-center">
+                  <div className="p-2 bg-slate-50 dark:bg-slate-800/40 rounded-xl">
+                    <p className="text-[10px] text-slate-400">1. Kế hoạch bài dạy</p>
+                    <p className="font-black text-slate-900 dark:text-white">{evalItem.scorePlanning}/5.0</p>
+                  </div>
+                  <div className="p-2 bg-slate-50 dark:bg-slate-800/40 rounded-xl">
+                    <p className="text-[10px] text-slate-400">2. HĐ Giáo viên</p>
+                    <p className="font-black text-slate-900 dark:text-white">
+                      {evalItem.scoreTeacherActivity}/5.0
+                    </p>
+                  </div>
+                  <div className="p-2 bg-slate-50 dark:bg-slate-800/40 rounded-xl">
+                    <p className="text-[10px] text-slate-400">3. HĐ Học sinh</p>
+                    <p className="font-black text-slate-900 dark:text-white">
+                      {evalItem.scoreStudentActivity}/5.0
+                    </p>
+                  </div>
+                  <div className="p-2 bg-slate-50 dark:bg-slate-800/40 rounded-xl">
+                    <p className="text-[10px] text-slate-400">4. Hiệu quả tiết dạy</p>
+                    <p className="font-black text-slate-900 dark:text-white">
+                      {evalItem.scoreEffectiveness}/5.0
+                    </p>
+                  </div>
+                </div>
+
+                {evalItem.strengths && (
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    <strong>Ưu điểm:</strong> {evalItem.strengths}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: NỘP GIÁO ÁN */}
+      {isSubmitModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Nộp Kế hoạch bài dạy (Giáo án 5512)
+              </h3>
+              <button onClick={() => setIsSubmitModalOpen(false)} className="p-1 text-slate-400 rounded-full">
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddSubmission} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-semibold mb-1">Tên bài học / Chủ đề *</label>
+                <input
+                  type="text"
+                  value={subFormTitle}
+                  onChange={(e) => setSubFormTitle(e.target.value)}
+                  placeholder="Chủ đề: Cấu trúc rẽ nhánh..."
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Khối lớp *</label>
+                  <select
+                    value={subFormGrade}
+                    onChange={(e) => setSubFormGrade(e.target.value as GradeLevel)}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2"
+                  >
+                    <option value="10">Khối 10</option>
+                    <option value="11">Khối 11</option>
+                    <option value="12">Khối 12</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Tiết phân phối *</label>
+                  <input
+                    type="text"
+                    value={subFormLessonNum}
+                    onChange={(e) => setSubFormLessonNum(e.target.value)}
+                    placeholder="Tiết 11-12"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1">Link Google Docs / Drive giáo án *</label>
+                <input
+                  type="url"
+                  value={subFormDocUrl}
+                  onChange={(e) => setSubFormDocUrl(e.target.value)}
+                  placeholder="https://docs.google.com/document/..."
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2"
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-[#0f1e36] text-white py-2.5 rounded-xl font-bold hover:bg-[#1a2e4c] mt-2"
+              >
+                Gửi nộp giáo án
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: DUYỆT GIÁO ÁN */}
+      {reviewingSub && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Duyệt Kế hoạch bài dạy</h3>
+              <button onClick={() => setReviewingSub(null)} className="p-1 text-slate-400 rounded-full">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <p className="text-slate-700 dark:text-slate-300">
+                <strong>Bài học:</strong> {reviewingSub.title} ({reviewingSub.teacherName})
+              </p>
+
+              <div>
+                <label className="block font-semibold mb-1">Nhận xét / Góp ý chuyên môn</label>
+                <textarea
+                  rows={3}
+                  value={reviewFeedback}
+                  onChange={(e) => setReviewFeedback(e.target.value)}
+                  placeholder="Góp ý về tiến trình dạy học, câu hỏi định hướng..."
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => handleReviewAction('DA_DUYET')}
+                  className="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center justify-center gap-1"
+                >
+                  <CheckCircle2 size={14} /> Phê duyệt
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleReviewAction('YEU_CAU_SUA')}
+                  className="py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold flex items-center justify-center gap-1"
+                >
+                  <AlertCircle size={14} /> Yêu cầu sửa
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: TẠO PHIẾU ĐÁNH GIÁ 5555 */}
+      {isEvalModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Đánh giá tiết dạy (Công văn 5555/BGDĐT)
+              </h3>
+              <button onClick={() => setIsEvalModalOpen(false)} className="p-1 text-slate-400 rounded-full">
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEvaluation} className="space-y-3.5 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Giáo viên dạy *</label>
+                  <select
+                    value={evalTeacherName}
+                    onChange={(e) => setEvalTeacherName(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+                  >
+                    {initialMembers.map((m) => (
+                      <option key={m.id} value={m.name}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Lớp *</label>
+                  <input
+                    type="text"
+                    value={evalClass}
+                    onChange={(e) => setEvalClass(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1">Tên bài học *</label>
+                <input
+                  type="text"
+                  value={evalLessonName}
+                  onChange={(e) => setEvalLessonName(e.target.value)}
+                  placeholder="Bài 13: Cấu trúc lặp..."
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+                  required
+                />
+              </div>
+
+              {/* 4 Criteria Scores */}
+              <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-2xl space-y-2">
+                <p className="font-bold text-slate-900 dark:text-white">4 Tiêu chí chấm điểm (Tối đa 5.0đ mỗi tiêu chí):</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-slate-600 mb-1">1. Kế hoạch & Tài liệu (max 5)</label>
+                    <input
+                      type="number"
+                      step="0.25"
+                      min="0"
+                      max="5"
+                      value={evalScore1}
+                      onChange={(e) => setEvalScore1(Number(e.target.value))}
+                      className="w-full bg-white dark:bg-slate-700 border rounded-lg px-2 py-1 text-center font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 mb-1">2. Hoạt động GV (max 5)</label>
+                    <input
+                      type="number"
+                      step="0.25"
+                      min="0"
+                      max="5"
+                      value={evalScore2}
+                      onChange={(e) => setEvalScore2(Number(e.target.value))}
+                      className="w-full bg-white dark:bg-slate-700 border rounded-lg px-2 py-1 text-center font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 mb-1">3. Hoạt động HS (max 5)</label>
+                    <input
+                      type="number"
+                      step="0.25"
+                      min="0"
+                      max="5"
+                      value={evalScore3}
+                      onChange={(e) => setEvalScore3(Number(e.target.value))}
+                      className="w-full bg-white dark:bg-slate-700 border rounded-lg px-2 py-1 text-center font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 mb-1">4. Hiệu quả tiết dạy (max 5)</label>
+                    <input
+                      type="number"
+                      step="0.25"
+                      min="0"
+                      max="5"
+                      value={evalScore4}
+                      onChange={(e) => setEvalScore4(Number(e.target.value))}
+                      className="w-full bg-white dark:bg-slate-700 border rounded-lg px-2 py-1 text-center font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100">
+                  <span>Tổng điểm:</span>
+                  <span className="text-emerald-600 text-sm">
+                    {Number(evalScore1) + Number(evalScore2) + Number(evalScore3) + Number(evalScore4)} / 20 điểm
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1">Ưu điểm nổi bật</label>
+                <textarea
+                  rows={2}
+                  value={evalStrengths}
+                  onChange={(e) => setEvalStrengths(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-[#0f1e36] text-white py-2.5 rounded-xl font-bold hover:bg-[#1a2e4c] mt-2"
+              >
+                Lưu phiếu đánh giá
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,350 @@
+import React, { useState } from 'react';
+import {
+  X,
+  User,
+  HelpCircle,
+  Settings,
+  KeyRound,
+  CheckCircle2,
+} from 'lucide-react';
+
+// ---------------------------------------------------------------------------
+// 1. HƯỚNG DẪN SỬ DỤNG MODAL
+// ---------------------------------------------------------------------------
+export function GuideModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 animate-in zoom-in-95 duration-200 max-h-[85vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 rounded-xl">
+              <HelpCircle size={20} />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Hướng dẫn nhanh Tổ Chuyên Môn 360
+              </h3>
+              <p className="text-xs text-slate-400">Quy trình vận hành và quản lý chuyên môn số</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-full">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/60 space-y-1.5">
+            <h4 className="font-bold text-slate-900 dark:text-white text-sm">1. Tổng quan & Dashboard</h4>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+              Theo dõi KPI hoàn thành công việc, số nhiệm vụ quá hạn, tài liệu chờ duyệt và các việc gấp cần xử lý.
+            </p>
+          </div>
+
+          <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/60 space-y-1.5">
+            <h4 className="font-bold text-slate-900 dark:text-white text-sm">2. Phân công & Thời khoá biểu</h4>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+              Quản lý định mức tiết chuẩn 19 tiết/tuần, phân bổ tiết dạy, tiết giảm, dạy bù và tra cứu ô trống xếp lịch họp toàn tổ.
+            </p>
+          </div>
+
+          <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/60 space-y-1.5">
+            <h4 className="font-bold text-slate-900 dark:text-white text-sm">3. Quản lý Công việc & Sản phẩm</h4>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+              Giao việc có thời hạn, đính kèm tài liệu mẫu, theo dõi tiến độ nộp sản phẩm và duyệt hồ sơ chuyên môn của tổ viên.
+            </p>
+          </div>
+
+          <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/60 space-y-1.5">
+            <h4 className="font-bold text-slate-900 dark:text-white text-sm">4. Nhân sự & Uỷ quyền duyệt</h4>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+              Quản lý danh sách giáo viên, sơ đồ nhân sự theo điểm trường và cấp quyền duyệt sản phẩm cho tổ phó.
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={onClose}
+          className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors"
+        >
+          Đã hiểu & Bắt đầu làm việc
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 2. HỒ SƠ CỦA TÔI MODAL
+// ---------------------------------------------------------------------------
+export function ProfileModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const [name, setName] = useState('Nguyễn Trường Thịnh');
+  const [email, setEmail] = useState('truongthinh@teacherhub.edu.vn');
+  const [phone, setPhone] = useState('0912 345 678');
+  const [subject, setSubject] = useState('Tin học');
+  const [saved, setSaved] = useState(false);
+
+  if (!isOpen) return null;
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaved(true);
+    setTimeout(() => {
+      setSaved(false);
+      onClose();
+    }, 1000);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-center gap-2">
+            <User size={18} className="text-blue-600" />
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Hồ sơ của tôi</h3>
+          </div>
+          <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-full">
+            <X size={18} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSave} className="space-y-3.5 text-xs">
+          <div>
+            <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Họ và tên *</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Môn giảng dạy chính *</label>
+            <input
+              type="text"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Số điện thoại</label>
+              <input
+                type="text"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Chức vụ</label>
+              <input
+                type="text"
+                value="Tổ trưởng"
+                disabled
+                className="w-full bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium text-slate-500 cursor-not-allowed"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Email công vụ</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
+          >
+            {saved ? '✓ Đã cập nhật hồ sơ!' : 'Lưu hồ sơ'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 3. CÀI ĐẶT MODAL
+// ---------------------------------------------------------------------------
+export function SettingsModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const [deptName, setDeptName] = useState('Tổ Tin học');
+  const [deptCode, setDeptCode] = useState('TIN');
+  const [standardPeriods, setStandardPeriods] = useState(19);
+  const [schoolYear, setSchoolYear] = useState('2026-2027');
+
+  if (!isOpen) return null;
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    alert('Đã lưu cấu hình tổ chuyên môn!');
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-center gap-2">
+            <Settings size={18} className="text-slate-600" />
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Cài đặt Tổ Chuyên Môn</h3>
+          </div>
+          <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-full">
+            <X size={18} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSave} className="space-y-3.5 text-xs">
+          <div>
+            <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Tên tổ chuyên môn *</label>
+            <input
+              type="text"
+              value={deptName}
+              onChange={(e) => setDeptName(e.target.value)}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Mã viết tắt *</label>
+              <input
+                type="text"
+                value={deptCode}
+                onChange={(e) => setDeptCode(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-bold uppercase"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Tiết chuẩn / tuần *</label>
+              <input
+                type="number"
+                value={standardPeriods}
+                onChange={(e) => setStandardPeriods(Number(e.target.value))}
+                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-bold"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Năm học áp dụng</label>
+            <input
+              type="text"
+              value={schoolYear}
+              onChange={(e) => setSchoolYear(e.target.value)}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
+          >
+            Lưu cài đặt
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 4. ĐỔI MẬT KHẨU MODAL
+// ---------------------------------------------------------------------------
+export function ChangePasswordModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const [oldPass, setOldPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPass !== confirmPass) {
+      setMsg('Mật khẩu mới và xác nhận mật khẩu không khớp.');
+      return;
+    }
+    if (newPass.length < 6) {
+      setMsg('Mật khẩu phải có ít nhất 6 ký tự.');
+      return;
+    }
+    alert('Đổi mật khẩu thành công!');
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-center gap-2">
+            <KeyRound size={18} className="text-slate-600" />
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Đổi mật khẩu</h3>
+          </div>
+          <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-full">
+            <X size={18} />
+          </button>
+        </div>
+
+        {msg && <p className="text-xs text-rose-600 font-semibold">{msg}</p>}
+
+        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+          <div>
+            <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Mật khẩu hiện tại *</label>
+            <input
+              type="password"
+              value={oldPass}
+              onChange={(e) => setOldPass(e.target.value)}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Mật khẩu mới *</label>
+            <input
+              type="password"
+              value={newPass}
+              onChange={(e) => setNewPass(e.target.value)}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Xác nhận mật khẩu mới *</label>
+            <input
+              type="password"
+              value={confirmPass}
+              onChange={(e) => setConfirmPass(e.target.value)}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+              required
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
+          >
+            Cập nhật mật khẩu
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

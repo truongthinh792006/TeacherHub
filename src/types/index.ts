@@ -6,6 +6,100 @@ export interface BaseRecord {
   updatedAt: number;
 }
 
+// ---------------------------------------------------------------------------
+// TỔ CHUYÊN MÔN 360 - CORE DOMAIN MODELS
+// ---------------------------------------------------------------------------
+
+export type Role = 'to_truong' | 'to_pho' | 'giao_vien';
+
+export interface Member extends BaseRecord {
+  name: string;
+  email: string;
+  role: Role;
+  subject: string;
+  phone: string;
+  campus?: string; // Điểm trường công tác
+  canApproveDocuments: boolean; // Quyền duyệt tài liệu/hồ sơ nộp
+  isActive: boolean; // Trạng thái hoạt động (false: đã chuyển trường / nghỉ)
+  joinedDate: string; // Ngày vào tổ (YYYY-MM-DD)
+  avatar?: string;
+}
+
+export interface TeachingAssignment extends BaseRecord {
+  teacherId: string;
+  teacherName: string;
+  subject: string;
+  classes: string; // Khối / lớp phụ trách (e.g. "10A1, 10A2, 11A1")
+  periodsPerWeek: number; // Tiết/tuần (TKB)
+  reducedPeriods: number; // Tiết giảm/tuần (chủ nhiệm, kiêm nhiệm...)
+  substitutePeriods: number; // Dạy thay/bù
+  concurrentDuties: string; // Kiêm nhiệm (Tổ trưởng, Chủ nhiệm, Phụ trách phòng máy...)
+  totalConvertedPeriods: number; // Tiết quy đổi tổng
+  notes?: string;
+}
+
+export type TimetableSession = 'morning' | 'afternoon';
+export type DayOfWeek = 2 | 3 | 4 | 5 | 6 | 7;
+export type PeriodIndex = 1 | 2 | 3 | 4 | 5;
+
+export interface TimetableSlot extends BaseRecord {
+  dayOfWeek: DayOfWeek; // 2..7 (Thứ 2 đến Thứ 7)
+  session: TimetableSession; // 'morning' | 'afternoon'
+  period: PeriodIndex; // 1..5
+  teacherId: string;
+  teacherName: string;
+  subject: string;
+  className: string;
+  room?: string; // Phòng học / Phòng máy (PM1, PM2...)
+  note?: string;
+}
+
+export type TaskPriority = 'Thấp' | 'Trung bình' | 'Cao' | 'Khẩn cấp';
+export type TaskStatus = 'Chưa bắt đầu' | 'Đang thực hiện' | 'Chờ duyệt sản phẩm' | 'Hoàn thành';
+
+export interface DepartmentTask extends BaseRecord {
+  title: string; // Nội dung công việc
+  leaderId: string; // ID Người chủ trì
+  leaderName: string; // Tên Người chủ trì
+  coordinators: string; // Người phối hợp (e.g. "Cả tổ / Thầy Nam, Cô Lan")
+  assignedDate: string; // Ngày giao (YYYY-MM-DD)
+  dueDate: string; // Hạn hoàn thành (YYYY-MM-DD)
+  priority: TaskPriority; // 'Thấp' | 'Trung bình' | 'Cao' | 'Khẩn cấp'
+  submissionRequirements: string; // Sản phẩm cần nộp
+  attachments: string[]; // Danh sách tên file đính kèm
+  status: TaskStatus; // 'Chưa bắt đầu' | 'Đang thực hiện' | 'Chờ duyệt sản phẩm' | 'Hoàn thành'
+  submittedProductUrl?: string; // Link/File nộp sản phẩm
+  submittedAt?: string;
+  reviewNotes?: string;
+}
+
+export type AnnouncementType = 'Chuyên môn' | 'Họp tổ' | 'Khẩn cấp' | 'Hoạt động trường';
+
+export interface Announcement extends BaseRecord {
+  title: string;
+  content: string;
+  type: AnnouncementType;
+  authorName: string;
+  authorRole?: string;
+  isPinned: boolean;
+  readBy: string[]; // Danh sách ID hoặc tên giáo viên đã đọc
+  attachments?: string[];
+}
+
+export interface DepartmentSettings {
+  departmentName: string; // e.g. "Tổ Tin học"
+  departmentCode: string; // e.g. "TIN"
+  standardPeriodsPerWeek: number; // Tiết chuẩn/tuần (e.g. 19 tiết)
+  currentSchoolYear: string; // e.g. "2026-2027"
+  campuses: string[]; // e.g. ["Điểm trường chính", "Điểm trường A"]
+  headTeacherId?: string;
+  headTeacherName?: string;
+}
+
+// ---------------------------------------------------------------------------
+// BASE & EXTENDED DATA TYPES FOR STORAGE & SYNC
+// ---------------------------------------------------------------------------
+
 export interface Task extends BaseRecord {
   title: string;
   dueDate: string;
@@ -88,7 +182,7 @@ export interface PPCTPlan extends BaseRecord {
   lessons: PPCTLesson[];
 }
 
-// Department Management Suite Types (Tổ chuyên môn)
+// Department Evaluation & Meeting Record Types
 export type EvaluationRating = 'GIOI' | 'KHA' | 'DAT' | 'CHUA_DAT';
 export type MeetingTopic = 'LESSON_STUDY' | 'EXAM_MATRIX' | 'SPECIALIZED_TOPIC' | 'GENERAL';
 
@@ -187,12 +281,18 @@ export interface BackupPayload {
   students: Student[];
   ppct?: PPCTPlan[];
   department?: DepartmentRecord[];
+  members?: Member[];
+  assignments?: TeachingAssignment[];
+  timetable?: TimetableSlot[];
+  departmentTasks?: DepartmentTask[];
+  announcements?: Announcement[];
+  departmentSettings?: DepartmentSettings;
   darkMode?: boolean;
 }
 
 export interface BackupData {
-  app: 'TeacherHubPro';
-  schemaVersion: 1;
+  app: 'TeacherHubPro' | 'ToChuyenMon360' | string;
+  schemaVersion: number;
   exportedAt: string;
   version: string;
   data: BackupPayload;
@@ -215,8 +315,13 @@ export interface SafetySnapshotInfo {
     docs: number;
     journals: number;
     students: number;
-    ppct: number;
-    department: number;
+    ppct?: number;
+    department?: number;
+    members?: number;
+    assignments?: number;
+    timetable?: number;
+    departmentTasks?: number;
+    announcements?: number;
   };
 }
 
@@ -232,6 +337,11 @@ export interface BackupValidationResult {
     students: number;
     ppct: number;
     department: number;
+    members?: number;
+    assignments?: number;
+    timetable?: number;
+    departmentTasks?: number;
+    announcements?: number;
   };
 }
 
@@ -266,6 +376,13 @@ export interface AppContextType {
   setGlobalFocus: (focus: GlobalFocus | null) => void;
   globalSearchOpen: boolean;
   setGlobalSearchOpen: (open: boolean) => void;
+  membersCtrl?: StorageController<Member>;
+  assignmentsCtrl?: StorageController<TeachingAssignment>;
+  timetableCtrl?: StorageController<TimetableSlot>;
+  departmentTasksCtrl?: StorageController<DepartmentTask>;
+  announcementsCtrl?: StorageController<Announcement>;
+  settings?: DepartmentSettings;
+  updateSettings?: (settings: Partial<DepartmentSettings>) => void;
   tasksCtrl: StorageController<Task>;
   promptsCtrl: StorageController<Prompt>;
   docsCtrl: StorageController<DocumentLink>;

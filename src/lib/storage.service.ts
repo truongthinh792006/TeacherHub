@@ -1,14 +1,20 @@
 import {
+  Announcement,
   BackupPayload,
   DepartmentRecord,
+  DepartmentSettings,
+  DepartmentTask,
   DocumentLink,
   JournalEntry,
+  Member,
   PPCTPlan,
   Prompt,
   SafetySnapshot,
   SafetySnapshotInfo,
   Student,
   Task,
+  TeachingAssignment,
+  TimetableSlot,
 } from '../types';
 
 const SNAPSHOT_KEY = 'thp_safety_snapshot';
@@ -116,10 +122,41 @@ export const StorageService = {
     const students = StorageService.getAll<Student>('students');
     const ppct = StorageService.getAll<PPCTPlan>('ppct');
     const department = StorageService.getAll<DepartmentRecord>('department');
+
+    // ToCM domain items
+    const rawMembers = window.localStorage.getItem('tocm_members');
+    const members: Member[] = rawMembers ? JSON.parse(rawMembers) : [];
+
+    const rawAssignments = window.localStorage.getItem('tocm_teaching_assignments');
+    const assignments: TeachingAssignment[] = rawAssignments ? JSON.parse(rawAssignments) : [];
+
+    const rawTasks = window.localStorage.getItem('tocm_department_tasks');
+    const departmentTasks: DepartmentTask[] = rawTasks ? JSON.parse(rawTasks) : [];
+
+    const rawAnnouncements = window.localStorage.getItem('tocm_announcements');
+    const announcements: Announcement[] = rawAnnouncements ? JSON.parse(rawAnnouncements) : [];
+
+    const rawTimetable = window.localStorage.getItem('tocm_timetable_slots');
+    const timetable: TimetableSlot[] = rawTimetable ? JSON.parse(rawTimetable) : [];
+
     const darkModeRaw = window.localStorage.getItem('thp_darkMode');
     const darkMode = darkModeRaw === 'true';
 
-    return { tasks, prompts, docs, journals, students, ppct, department, darkMode };
+    return {
+      tasks,
+      prompts,
+      docs,
+      journals,
+      students,
+      ppct,
+      department,
+      members,
+      assignments,
+      departmentTasks,
+      announcements,
+      timetable,
+      darkMode,
+    };
   },
 
   createSafetySnapshot: (note?: string): boolean => {
@@ -169,6 +206,11 @@ export const StorageService = {
           students: Array.isArray(parsed.data.students) ? parsed.data.students.length : 0,
           ppct: Array.isArray(parsed.data.ppct) ? parsed.data.ppct.length : 0,
           department: Array.isArray(parsed.data.department) ? parsed.data.department.length : 0,
+          members: Array.isArray(parsed.data.members) ? parsed.data.members.length : 0,
+          assignments: Array.isArray(parsed.data.assignments) ? parsed.data.assignments.length : 0,
+          departmentTasks: Array.isArray(parsed.data.departmentTasks) ? parsed.data.departmentTasks.length : 0,
+          announcements: Array.isArray(parsed.data.announcements) ? parsed.data.announcements.length : 0,
+          timetable: Array.isArray(parsed.data.timetable) ? parsed.data.timetable.length : 0,
         },
       };
     } catch (error) {
@@ -193,7 +235,6 @@ export const StorageService = {
   },
 
   atomicSetAll: (payload: BackupPayload): boolean => {
-    // Take a pre-transaction in-memory snapshot in case any step throws
     const previousState = StorageService.getCurrentBackupPayload();
 
     try {
@@ -218,13 +259,27 @@ export const StorageService = {
       if (payload.department !== undefined) {
         window.localStorage.setItem(StorageService.getKey('department'), JSON.stringify(payload.department));
       }
+      if (payload.members !== undefined) {
+        window.localStorage.setItem('tocm_members', JSON.stringify(payload.members));
+      }
+      if (payload.assignments !== undefined) {
+        window.localStorage.setItem('tocm_teaching_assignments', JSON.stringify(payload.assignments));
+      }
+      if (payload.departmentTasks !== undefined) {
+        window.localStorage.setItem('tocm_department_tasks', JSON.stringify(payload.departmentTasks));
+      }
+      if (payload.announcements !== undefined) {
+        window.localStorage.setItem('tocm_announcements', JSON.stringify(payload.announcements));
+      }
+      if (payload.timetable !== undefined) {
+        window.localStorage.setItem('tocm_timetable_slots', JSON.stringify(payload.timetable));
+      }
       if (payload.darkMode !== undefined) {
         window.localStorage.setItem('thp_darkMode', String(payload.darkMode));
       }
       return true;
     } catch (error) {
       console.error('[StorageService] atomicSetAll failed, rolling back to previous state:', error);
-      // Attempt rollback to previous state
       try {
         window.localStorage.setItem(StorageService.getKey('tasks'), JSON.stringify(previousState.tasks));
         window.localStorage.setItem(StorageService.getKey('prompts'), JSON.stringify(previousState.prompts));
@@ -236,6 +291,21 @@ export const StorageService = {
         }
         if (previousState.department !== undefined) {
           window.localStorage.setItem(StorageService.getKey('department'), JSON.stringify(previousState.department));
+        }
+        if (previousState.members !== undefined) {
+          window.localStorage.setItem('tocm_members', JSON.stringify(previousState.members));
+        }
+        if (previousState.assignments !== undefined) {
+          window.localStorage.setItem('tocm_teaching_assignments', JSON.stringify(previousState.assignments));
+        }
+        if (previousState.departmentTasks !== undefined) {
+          window.localStorage.setItem('tocm_department_tasks', JSON.stringify(previousState.departmentTasks));
+        }
+        if (previousState.announcements !== undefined) {
+          window.localStorage.setItem('tocm_announcements', JSON.stringify(previousState.announcements));
+        }
+        if (previousState.timetable !== undefined) {
+          window.localStorage.setItem('tocm_timetable_slots', JSON.stringify(previousState.timetable));
         }
         if (previousState.darkMode !== undefined) {
           window.localStorage.setItem('thp_darkMode', String(previousState.darkMode));

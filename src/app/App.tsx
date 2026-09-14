@@ -1,39 +1,48 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  LayoutDashboard,
-  CheckSquare,
-  MessageSquareQuote,
-  FolderOpen,
-  BookOpen,
-  Users,
-  Wand2,
-  Settings as SettingsIcon,
+  Menu,
   Search,
-  MoreHorizontal,
-  LogIn,
-  CalendarDays,
-  Briefcase,
-  RefreshCw,
   Cloud,
+  RefreshCw,
 } from 'lucide-react';
 import { AppProvider } from './AppContext';
 import { useStorageController } from '../hooks/useStorageController';
 import { useFirebaseAuthSync } from '../hooks/useFirebaseAuthSync';
-import { localDateAfter, localDateString } from '../lib/date';
-import { Dashboard } from '../features/dashboard/Dashboard';
-import { TasksPage } from '../features/tasks/TasksPage';
+import { localDateAfter } from '../lib/date';
+import { Sidebar } from '../components/layout/Sidebar';
+
+// Feature Pages
+import { OverviewPage } from '../features/overview/OverviewPage';
+import { AnnouncementsPage } from '../features/announcements/AnnouncementsPage';
+import { AssignmentsPage } from '../features/assignments/AssignmentsPage';
+import { DepartmentTasksPage } from '../features/tasks/DepartmentTasksPage';
+import { PersonnelMembersPage } from '../features/personnel/PersonnelMembersPage';
+import { PersonnelOrgChartPage } from '../features/personnel/PersonnelOrgChartPage';
+import { CurriculumPage } from '../features/curriculum/CurriculumPage';
+import { KPIPage } from '../features/kpi/KPIPage';
+import { DepartmentDocsPage } from '../features/documents/DepartmentDocsPage';
+import { ReportsPage } from '../features/reports/ReportsPage';
+import { PPCTPage } from '../features/ppct/PPCTPage';
+import { DepartmentPage } from '../features/department/DepartmentPage';
+import { DocumentCenter } from '../features/documents/DocumentCenter';
 import { PromptLibrary } from '../features/prompts/PromptLibrary';
 import { StudentsPage } from '../features/students/StudentsPage';
 import { JournalPage } from '../features/journal/JournalPage';
-import { DocumentCenter } from '../features/documents/DocumentCenter';
-import { SettingsPage } from '../features/settings/SettingsPage';
 import { AIToolsPage } from '../features/ai-tools/AIToolsPage';
-import { PPCTPage } from '../features/ppct/PPCTPage';
-import { DepartmentPage } from '../features/department/DepartmentPage';
-import { presetGrade10, presetGrade12 } from '../features/ppct/ppctPresets';
+import { SettingsPage } from '../features/settings/SettingsPage';
+
+// Utility Modals
+import {
+  GuideModal,
+  ProfileModal,
+  SettingsModal,
+  ChangePasswordModal,
+} from '../features/utilities/UtilitiesModals';
+
 import { GlobalSearch } from '../components/ui/GlobalSearch';
 import { AppModal } from '../components/ui/AppModal';
 import { AuthModal } from '../components/auth/AuthModal';
+
 import {
   AppContextType,
   DepartmentRecord,
@@ -48,21 +57,43 @@ import {
   Task,
 } from '../types';
 
+import { presetGrade10, presetGrade12 } from '../features/ppct/ppctPresets';
+import {
+  initialMembers,
+  initialTeachingAssignments,
+  initialDepartmentTasks,
+  initialAnnouncements,
+  initialTimetableSlots,
+  initialDepartmentSettings,
+} from '../lib/mockData';
+
+// Initialize default mock data into LocalStorage on first launch
+(() => {
+  if (typeof window !== 'undefined') {
+    if (!localStorage.getItem('tocm_members')) {
+      localStorage.setItem('tocm_members', JSON.stringify(initialMembers));
+    }
+    if (!localStorage.getItem('tocm_teaching_assignments')) {
+      localStorage.setItem('tocm_teaching_assignments', JSON.stringify(initialTeachingAssignments));
+    }
+    if (!localStorage.getItem('tocm_department_tasks')) {
+      localStorage.setItem('tocm_department_tasks', JSON.stringify(initialDepartmentTasks));
+    }
+    if (!localStorage.getItem('tocm_announcements')) {
+      localStorage.setItem('tocm_announcements', JSON.stringify(initialAnnouncements));
+    }
+    if (!localStorage.getItem('tocm_timetable_slots')) {
+      localStorage.setItem('tocm_timetable_slots', JSON.stringify(initialTimetableSlots));
+    }
+  }
+})();
+
 const initialTasks: Task[] = [
   {
     id: '1',
-    title: 'Chấm bài kiểm tra 15p Lớp 10A1',
-    dueDate: localDateString(),
+    title: 'Xây dựng kế hoạch giáo dục tổ năm học 2026-2027',
+    dueDate: localDateAfter(86400000 * 10),
     priority: 'HIGH',
-    completed: false,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  },
-  {
-    id: '2',
-    title: 'Nộp kế hoạch giảng dạy tuần sau',
-    dueDate: localDateAfter(86400000),
-    priority: 'MEDIUM',
     completed: false,
     createdAt: Date.now(),
     updatedAt: Date.now(),
@@ -72,12 +103,12 @@ const initialTasks: Task[] = [
 const initialPrompts: Prompt[] = [
   {
     id: '1',
-    title: 'Tạo dàn ý bài giảng',
+    title: 'Tạo dàn ý bài giảng Tin học 5512',
     content:
-      'Đóng vai là một giáo viên Tin học THPT, hãy tạo một dàn ý bài giảng chi tiết trong 45 phút cho bài học về "Cấu trúc rẽ nhánh". Yêu cầu có phần khởi động, hình thành kiến thức, luyện tập và vận dụng thực tế.',
-    description: 'Dùng để soạn giáo án nhanh',
+      'Đóng vai là một giáo viên Tin học THPT giàu kinh nghiệm, hãy soạn kế hoạch bài dạy 45 phút theo Công văn 5512 cho chủ đề Python với đầy đủ 4 hoạt động.',
+    description: 'Soạn giáo án chuẩn 5512',
     category: 'Giáo án',
-    tags: 'tin-hoc, thpt',
+    tags: 'tin-hoc, 5512',
     favorite: true,
     createdAt: Date.now(),
     updatedAt: Date.now(),
@@ -99,135 +130,6 @@ const initialPPCT: PPCTPlan[] = [
   },
 ];
 
-const initialDepartmentRecords: DepartmentRecord[] = [
-  {
-    id: 'eval-1',
-    recordType: 'EVALUATION',
-    teacherName: 'Nguyễn Văn A',
-    observerName: 'Tổ trưởng Chuyên môn',
-    className: '10A1',
-    lessonName: 'Bài 13: Cấu trúc lặp for trong Python',
-    date: localDateString(),
-    period: 2,
-    scorePlanning: 4.5,
-    scoreTeacherActivity: 4.5,
-    scoreStudentActivity: 4.0,
-    scoreEffectiveness: 4.0,
-    totalScore: 17.0,
-    rating: 'GIOI',
-    strengths: 'Giáo án thiết kế theo CV 5512 rõ ràng, học sinh thực hành code sôi nổi trên Thonny IDE.',
-    weaknesses: 'Cần bao quát thêm một số học sinh ở dãy bàn cuối phòng máy.',
-    recommendations: 'Tăng cường các bài tập phân hóa cho học sinh hoàn thành sớm nhiệm vụ.',
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  },
-  {
-    id: 'meet-1',
-    recordType: 'MEETING',
-    title: 'Biên bản Sinh hoạt chuyên môn theo Nghiên cứu bài học - Tháng 10',
-    date: localDateString(),
-    time: '14:00 - 16:30',
-    location: 'Phòng máy tính 1',
-    chair: 'Tổ trưởng Chuyên môn',
-    secretary: 'Thư ký Tổ',
-    attendees: 'Toàn thể Giáo viên trong Tổ Tin học',
-    absent: 'Không',
-    topic: 'LESSON_STUDY',
-    content: '1. Đánh giá tiết dạy minh họa của Thầy Nguyễn Văn A.\n2. Phân tích khó khăn của học sinh khi làm quen với vòng lặp trong Python.\n3. Thống nhất điều chỉnh tiến trình dạy học phần Luyện tập.',
-    resolutions: 'Nhất trí thông qua kế hoạch bài dạy đã chỉnh sửa để áp dụng cho toàn khối 10.',
-    assignments: 'Thầy A nộp hồ sơ bài dạy minh họa lưu trữ chuyên môn.',
-    nextMeetingDate: localDateAfter(14 * 86400000),
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  },
-  {
-    id: 'assign-1',
-    recordType: 'ASSIGNMENT',
-    teacherName: 'Nguyễn Văn A',
-    email: 'nguyenvana@gmail.com',
-    phone: '0912 345 678',
-    assignedClasses: '10A1, 10A2, 10A3, 10A4',
-    periodsPerWeek: 16,
-    labSchedule: 'Sáng Thứ 3 (Tiết 1-3 PM1), Chiều Thứ 5 (Tiết 1-2 PM1)',
-    notes: 'Phụ trách Phòng máy 1 & Đội tuyển HSG Tin học Khối 10',
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  },
-  {
-    id: 'assign-2',
-    recordType: 'ASSIGNMENT',
-    teacherName: 'Trần Thị B',
-    email: 'tranthib@gmail.com',
-    phone: '0988 765 432',
-    assignedClasses: '11A1, 11A2, 12A1, 12A2',
-    periodsPerWeek: 16,
-    labSchedule: 'Sáng Thứ 4 (Tiết 1-4 PM2), Chiều Thứ 6 (Tiết 2-4 PM2)',
-    notes: 'Phụ trách Phòng máy 2 & Thư ký Hội đồng Chuyên môn',
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  },
-  {
-    id: 'eq-1',
-    recordType: 'EQUIPMENT',
-    name: 'Phòng máy tính số 1 (Phòng A)',
-    quantity: '46 máy tính',
-    condition: 'Hoạt động tốt, mạng LAN/Internet 150Mbps',
-    assignedGrades: 'Khối 10, Khối 12',
-    notes: 'Thực hành lập trình & thiết kế Web',
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  },
-  {
-    id: 'eq-2',
-    recordType: 'EQUIPMENT',
-    name: 'Phòng máy tính số 2 (Phòng B)',
-    quantity: '41 máy tính',
-    condition: 'Hoạt động tốt, cài đặt VS Code, Python, Office, GIMP',
-    assignedGrades: 'Khối 11, Khối 12',
-    notes: 'Thực hành mạng máy tính & đồ họa',
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  },
-  {
-    id: 'eq-3',
-    recordType: 'EQUIPMENT',
-    name: 'Bộ thiết bị mạng thực hành',
-    quantity: '04 bộ',
-    condition: 'Switch, Router Wi-Fi, Kìm bấm cáp',
-    assignedGrades: 'Khối 12 (Bài 3, 4, 5, 22)',
-    notes: 'Thực hành kết nối mạng nội bộ',
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  },
-  {
-    id: 'eq-4',
-    recordType: 'EQUIPMENT',
-    name: 'Máy chiếu & Tivi tương tác',
-    quantity: '02 bộ',
-    condition: 'Độ nét cao, kết nối không dây HDMI',
-    assignedGrades: 'Các khối lớp',
-    notes: 'Trình chiếu bài giảng điện tử số hóa',
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  },
-];
-
-const navItems = [
-  { id: 'dashboard', icon: LayoutDashboard, label: 'Tổng quan' },
-  { id: 'tasks', icon: CheckSquare, label: 'Công việc' },
-  { id: 'prompts', icon: MessageSquareQuote, label: 'Prompt AI' },
-  { id: 'students', icon: Users, label: 'Học sinh' },
-];
-
-const moreNavItems = [
-  { id: 'ppct', icon: CalendarDays, label: 'PPCT' },
-  { id: 'department', icon: Briefcase, label: 'Tổ CM' },
-  { id: 'journal', icon: BookOpen, label: 'Nhật ký' },
-  { id: 'docs', icon: FolderOpen, label: 'Tài liệu' },
-  { id: 'ai-tools', icon: Wand2, label: 'Công cụ AI' },
-  { id: 'settings', icon: SettingsIcon, label: 'Cài đặt' },
-];
-
 function HeaderCloudSyncIndicator({
   firebaseAuth,
   openAuthModal,
@@ -239,8 +141,8 @@ function HeaderCloudSyncIndicator({
     return (
       <button
         onClick={openAuthModal}
-        className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 transition-colors shadow-sm"
-        title="Đăng nhập để đồng bộ Realtime qua Cloud"
+        className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition-colors shadow-sm"
+        title="Đăng nhập để đồng bộ Realtime qua Google Cloud Firestore"
       >
         <Cloud size={13} className="text-slate-400" />
         <span>Đăng nhập Cloud</span>
@@ -260,7 +162,7 @@ function HeaderCloudSyncIndicator({
     <button
       onClick={() => firebaseAuth.syncNow()}
       disabled={firebaseAuth.isSyncing}
-      className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full transition-all shadow-sm ${
+      className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full transition-all shadow-sm ${
         firebaseAuth.isSyncing
           ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
           : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/15'
@@ -271,7 +173,11 @@ function HeaderCloudSyncIndicator({
           : 'Đồng bộ đám mây Realtime'
       }
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${firebaseAuth.isSyncing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
+      <span
+        className={`w-1.5 h-1.5 rounded-full ${
+          firebaseAuth.isSyncing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
+        }`}
+      />
       <RefreshCw
         size={12}
         className={firebaseAuth.isSyncing ? 'animate-spin text-amber-500' : 'text-emerald-500'}
@@ -289,7 +195,10 @@ export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(
     () => window.localStorage.getItem('thp_darkMode') === 'true',
   );
-  const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [activeTab, setActiveTab] = useState<string>('overview');
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
+
+  // Modals state
   const [modalConfig, setModalConfig] = useState<ModalConfig>({
     isOpen: false,
     title: '',
@@ -298,9 +207,14 @@ export default function App() {
     onConfirm: null,
   });
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
-  const [mobileMoreOpen, setMobileMoreOpen] = useState<boolean>(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState<boolean>(false);
   const [globalFocus, setGlobalFocus] = useState<GlobalFocus | null>(null);
+
+  // Utility modals state
+  const [guideModalOpen, setGuideModalOpen] = useState<boolean>(false);
+  const [profileModalOpen, setProfileModalOpen] = useState<boolean>(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState<boolean>(false);
+  const [changePasswordModalOpen, setChangePasswordModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -313,7 +227,7 @@ export default function App() {
   const journalCtrl = useStorageController<JournalEntry>('journals', []);
   const studentsCtrl = useStorageController<Student>('students', []);
   const ppctCtrl = useStorageController<PPCTPlan>('ppct', initialPPCT);
-  const departmentCtrl = useStorageController<DepartmentRecord>('department', initialDepartmentRecords);
+  const departmentCtrl = useStorageController<DepartmentRecord>('department', []);
 
   const showAlert = useCallback((title: string, message: string) => {
     setModalConfig({ isOpen: true, title, message, type: 'alert', onConfirm: null });
@@ -344,7 +258,6 @@ export default function App() {
   });
 
   const openAuthModal = () => setAuthModalOpen(true);
-
   const toggleDarkMode = () => setDarkMode((prev) => !prev);
 
   const contextValue: AppContextType = {
@@ -371,268 +284,265 @@ export default function App() {
     glassClass:
       'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl',
     inputClass:
-      'w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 min-h-[42px] text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all placeholder:text-slate-400',
+      'w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 min-h-[42px] text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none transition-all',
     btnPrimary:
-      'bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white px-5 py-2.5 min-h-[42px] rounded-xl font-medium transition-colors flex items-center justify-center gap-2 shadow-sm',
+      'bg-[#0f1e36] hover:bg-[#1a2e4c] text-white px-5 py-2.5 min-h-[42px] rounded-xl font-medium transition-colors flex items-center justify-center gap-2 shadow-sm',
     btnSecondary:
       'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-5 py-2.5 min-h-[42px] rounded-xl font-medium transition-colors flex items-center justify-center gap-2 border border-slate-200/60 dark:border-slate-700/60',
   };
 
-  const page =
-    activeTab === 'dashboard' ? (
-      <Dashboard />
-    ) : activeTab === 'tasks' ? (
-      <TasksPage />
-    ) : activeTab === 'prompts' ? (
-      <PromptLibrary />
-    ) : activeTab === 'students' ? (
-      <StudentsPage />
-    ) : activeTab === 'ppct' ? (
-      <PPCTPage />
-    ) : activeTab === 'department' ? (
-      <DepartmentPage />
-    ) : activeTab === 'journal' ? (
-      <JournalPage />
-    ) : activeTab === 'docs' ? (
-      <DocumentCenter />
-    ) : activeTab === 'settings' ? (
-      <SettingsPage />
-    ) : activeTab === 'ai-tools' ? (
-      <AIToolsPage />
-    ) : (
-      <div className="flex flex-col items-center justify-center py-20 text-slate-500">
-        <Wand2 size={64} className="mb-4 opacity-20" />
-        <p>Tính năng đang được phát triển.</p>
-      </div>
-    );
+  // Main Page Switcher
+  const renderPage = () => {
+    switch (activeTab) {
+      case 'overview':
+        return (
+          <OverviewPage
+            onNavigateTab={(tab) => setActiveTab(tab)}
+            onOpenGuideModal={() => setGuideModalOpen(true)}
+            onOpenProfileModal={() => setProfileModalOpen(true)}
+          />
+        );
+
+      case 'thong-bao':
+        return <AnnouncementsPage />;
+
+      case 'phan-cong':
+      case 'phan-cong-tkb':
+        return <AssignmentsPage />;
+
+      case 'cong-viec':
+        return <DepartmentTasksPage />;
+
+      case 'nhan-su-to-vien':
+        return (
+          <PersonnelMembersPage
+            onNavigateToOrgChart={() => setActiveTab('nhan-su-so-do')}
+          />
+        );
+
+      case 'nhan-su-so-do':
+        return (
+          <PersonnelOrgChartPage
+            onBackToMembers={() => setActiveTab('nhan-su-to-vien')}
+          />
+        );
+
+      case 'chuyen-mon-khgd':
+      case 'ppct':
+        return <CurriculumPage initialTab="khgd" />;
+
+      case 'chuyen-mon-giao-an':
+        return <CurriculumPage initialTab="giao-an" />;
+
+      case 'chuyen-mon-thao-giang':
+        return <CurriculumPage initialTab="thao-giang" />;
+
+      case 'thi-dua-bang-diem':
+      case 'thi-dua-xep-loai':
+        return <KPIPage />;
+
+      case 'ho-so-so-sach':
+        return <DepartmentDocsPage initialCategory="SO_HOP" />;
+
+      case 'ho-so-kiem-tra':
+        return <DepartmentDocsPage initialCategory="KE_HOACH" />;
+
+      case 'ho-so-tai-lieu-chung':
+      case 'docs':
+        return <DepartmentDocsPage initialCategory="all" />;
+
+      case 'bao-cao':
+        return <ReportsPage />;
+
+      case 'huong-dan':
+        return (
+          <OverviewPage
+            onNavigateTab={(tab) => setActiveTab(tab)}
+            onOpenGuideModal={() => setGuideModalOpen(true)}
+          />
+        );
+
+      case 'ho-so-cua-toi':
+        return (
+          <OverviewPage
+            onNavigateTab={(tab) => setActiveTab(tab)}
+            onOpenProfileModal={() => setProfileModalOpen(true)}
+          />
+        );
+
+      case 'cai-dat':
+      case 'settings':
+        return <SettingsPage />;
+
+      case 'doi-mat-khau':
+        return (
+          <OverviewPage
+            onNavigateTab={(tab) => setActiveTab(tab)}
+            onOpenGuideModal={() => setChangePasswordModalOpen(true)}
+          />
+        );
+
+      case 'prompts':
+        return <PromptLibrary />;
+
+      case 'students':
+        return <StudentsPage />;
+
+      case 'journal':
+        return <JournalPage />;
+
+      case 'ai-tools':
+        return <AIToolsPage />;
+
+      default:
+        return (
+          <OverviewPage
+            onNavigateTab={(tab) => setActiveTab(tab)}
+            onOpenGuideModal={() => setGuideModalOpen(true)}
+          />
+        );
+    }
+  };
 
   return (
     <AppProvider value={contextValue}>
       <div
-        className={`min-h-[100dvh] transition-colors duration-200 ${
+        className={`min-h-[100dvh] flex flex-col font-sans transition-colors duration-200 ${
           darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'
         }`}
       >
-        <div className="flex h-[100dvh] relative z-10 overflow-hidden pb-[72px] lg:pb-0">
-          {/* Sidebar desktop */}
-          <aside className="hidden lg:flex flex-col w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
-            {/* Header Brand */}
-            <div className="p-5 flex items-center space-x-3 border-b border-slate-200 dark:border-slate-800">
-              <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-sm">
-                T
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white leading-tight">
-                  Teacher Hub
-                </h2>
-                <p className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wider uppercase">
-                  Pro Edition
-                </p>
-              </div>
-            </div>
+        <div className="flex h-[100dvh] overflow-hidden">
+          {/* Desktop Sidebar */}
+          <div className="hidden lg:block h-full">
+            <Sidebar
+              activeTab={activeTab}
+              onSelectTab={(tab) => setActiveTab(tab)}
+              departmentCode={initialDepartmentSettings.departmentCode}
+              userRoleTitle="Tổ trưởng"
+              onOpenGuide={() => setGuideModalOpen(true)}
+              onOpenProfile={() => setProfileModalOpen(true)}
+              onOpenSettings={() => setSettingsModalOpen(true)}
+              onOpenChangePassword={() => setChangePasswordModalOpen(true)}
+              onLogout={() => {
+                if (window.confirm('Bạn có chắc muốn đăng xuất?')) {
+                  firebaseAuth.logout();
+                }
+              }}
+            />
+          </div>
 
-            {/* Navigation items */}
-            <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 px-3">
-                Menu Chính
-              </div>
-              {navItems.map((item) => {
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id)}
-                    className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl transition-colors font-medium text-sm min-h-[40px] ${
-                      isActive
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100'
-                    }`}
-                  >
-                    <item.icon size={18} />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 px-3 pt-5">
-                Chuyên môn & Tiện ích
-              </div>
-              {moreNavItems.map((item) => {
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id)}
-                    className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl transition-colors font-medium text-sm min-h-[40px] ${
-                      isActive
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100'
-                    }`}
-                  >
-                    <item.icon size={18} />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            {/* User Profile Footer */}
-            <div className="p-3 border-t border-slate-200 dark:border-slate-800">
-              <button
-                onClick={openAuthModal}
-                className="w-full text-left p-2.5 bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl border border-slate-200/50 dark:border-slate-700/50 transition-colors group"
-                title={firebaseAuth.isAuthenticated ? 'Quản lý tài khoản Cloud' : 'Đăng nhập Cloud'}
+          {/* Mobile Drawer Sidebar */}
+          {mobileSidebarOpen && (
+            <div
+              className="lg:hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200"
+              onClick={() => setMobileSidebarOpen(false)}
+            >
+              <div
+                className="w-64 h-full animate-in slide-in-from-left duration-200"
+                onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center gap-2.5">
-                  {firebaseAuth.isAuthenticated && firebaseAuth.user?.photoURL ? (
-                    <img
-                      src={firebaseAuth.user.photoURL}
-                      alt={firebaseAuth.user.displayName || ''}
-                      className="w-8 h-8 rounded-full border border-slate-300 dark:border-slate-600"
-                    />
-                  ) : (
-                    <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">
-                      {firebaseAuth.isAuthenticated && firebaseAuth.user ? (
-                        (firebaseAuth.user.displayName || 'G').charAt(0).toUpperCase()
-                      ) : (
-                        <LogIn size={14} />
-                      )}
-                    </div>
-                  )}
-                  <div className="flex-1 overflow-hidden">
-                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                      {firebaseAuth.isAuthenticated && firebaseAuth.user
-                        ? firebaseAuth.user.displayName
-                        : 'Local User'}
-                    </p>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      {firebaseAuth.isAuthenticated && firebaseAuth.user
-                        ? firebaseAuth.user.email
-                        : 'Lưu trữ cục bộ (Nhấn để kết nối)'}
-                    </p>
-                  </div>
-                </div>
-              </button>
+                <Sidebar
+                  activeTab={activeTab}
+                  onSelectTab={(tab) => {
+                    setActiveTab(tab);
+                    setMobileSidebarOpen(false);
+                  }}
+                  departmentCode={initialDepartmentSettings.departmentCode}
+                  userRoleTitle="Tổ trưởng"
+                  onOpenGuide={() => {
+                    setGuideModalOpen(true);
+                    setMobileSidebarOpen(false);
+                  }}
+                  onOpenProfile={() => {
+                    setProfileModalOpen(true);
+                    setMobileSidebarOpen(false);
+                  }}
+                  onOpenSettings={() => {
+                    setSettingsModalOpen(true);
+                    setMobileSidebarOpen(false);
+                  }}
+                  onOpenChangePassword={() => {
+                    setChangePasswordModalOpen(true);
+                    setMobileSidebarOpen(false);
+                  }}
+                  onLogout={() => {
+                    firebaseAuth.logout();
+                    setMobileSidebarOpen(false);
+                  }}
+                  onCloseMobile={() => setMobileSidebarOpen(false)}
+                />
+              </div>
             </div>
-          </aside>
+          )}
 
-          {/* Main content */}
+          {/* Main Area */}
           <main className="flex-1 flex flex-col h-full relative overflow-hidden">
-            <header className="px-4 py-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+            {/* Top Navigation Bar */}
+            <header className="px-4 py-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
               <div className="flex items-center gap-2.5 sm:gap-3">
-                <div className="flex items-center lg:hidden">
-                  <div className="w-8 h-8 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-sm">
-                    T
-                  </div>
-                </div>
+                <button
+                  onClick={() => setMobileSidebarOpen(true)}
+                  className="lg:hidden p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
+                  title="Mở menu"
+                >
+                  <Menu size={20} />
+                </button>
+
+                {/* Cloud Sync Status Pill */}
                 <HeaderCloudSyncIndicator
                   firebaseAuth={firebaseAuth}
                   openAuthModal={openAuthModal}
                 />
               </div>
-              <div className="flex-1 flex items-center justify-end gap-2 sm:gap-3">
+
+              <div className="flex items-center gap-2 sm:gap-3">
+                {/* Search Bar */}
                 <button
                   onClick={() => setGlobalSearchOpen(true)}
-                  className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-500 px-4 py-2 rounded-full w-10 sm:w-64 min-h-[38px] overflow-hidden transition-colors"
+                  className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-500 px-3.5 py-1.5 rounded-full text-xs transition-colors"
                 >
-                  <Search size={16} className="flex-shrink-0" />
-                  <span className="hidden sm:inline font-medium text-xs">
-                    Tìm kiếm nhanh...
+                  <Search size={14} className="flex-shrink-0" />
+                  <span className="hidden sm:inline font-medium">Tìm kiếm nhanh...</span>
+                </button>
+
+                {/* User avatar / profile button */}
+                <button
+                  onClick={() => setProfileModalOpen(true)}
+                  className="flex items-center gap-2 p-1 pl-2 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full border border-slate-200/60 dark:border-slate-700/60 transition-colors"
+                >
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100 hidden sm:inline">
+                    {firebaseAuth.user?.displayName || 'Thịnh (Tổ trưởng)'}
                   </span>
+                  <div className="w-7 h-7 rounded-full bg-[#0f1e36] text-white flex items-center justify-center font-black text-xs shadow-sm">
+                    {firebaseAuth.user?.displayName ? firebaseAuth.user.displayName.charAt(0) : 'T'}
+                  </div>
                 </button>
               </div>
             </header>
 
+            {/* Content Scroll Container */}
             <div
               className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 relative z-20"
               id="scroll-container"
             >
-              <div className="max-w-7xl mx-auto pb-safe-bottom">{page}</div>
+              <div className="max-w-7xl mx-auto">{renderPage()}</div>
             </div>
           </main>
         </div>
 
-        {/* Mobile bottom nav */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-40 pb-safe">
-          <div className="flex justify-around items-center h-[64px] px-2">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setMobileMoreOpen(false);
-                }}
-                className={`flex flex-col items-center justify-center w-16 h-full gap-1 transition-colors ${
-                  activeTab === item.id && !mobileMoreOpen
-                    ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
-                    : 'text-slate-500'
-                }`}
-              >
-                <item.icon size={20} />
-                <span className="text-[10px]">{item.label}</span>
-              </button>
-            ))}
-            <button
-              onClick={() => setMobileMoreOpen(!mobileMoreOpen)}
-              className={`flex flex-col items-center justify-center w-16 h-full gap-1 transition-colors ${
-                mobileMoreOpen ? 'text-indigo-600 dark:text-indigo-400 font-semibold' : 'text-slate-500'
-              }`}
-            >
-              <MoreHorizontal size={20} />
-              <span className="text-[10px]">Thêm</span>
-            </button>
-          </div>
-        </nav>
-
-        {mobileMoreOpen && (
-          <div
-            className="lg:hidden fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-sm"
-            onClick={() => setMobileMoreOpen(false)}
-          >
-            <div
-              className="absolute bottom-[64px] left-0 right-0 bg-white dark:bg-slate-900 rounded-t-3xl p-4 shadow-xl border-t border-slate-200 dark:border-slate-800 animate-in slide-in-from-bottom-full duration-200"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="w-10 h-1 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-5" />
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 mb-4">
-                {moreNavItems.map((item) => (
-                  <button
-                    key={item.id}
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setMobileMoreOpen(false);
-                    }}
-                    className="flex flex-col items-center gap-2 p-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                  >
-                    <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm transition-colors ${
-                        activeTab === item.id
-                          ? 'bg-indigo-600 text-white'
-                          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                      }`}
-                    >
-                      <item.icon size={22} />
-                    </div>
-                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300 truncate w-full text-center">
-                      {item.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center px-2">
-                <HeaderCloudSyncIndicator
-                  firebaseAuth={firebaseAuth}
-                  openAuthModal={openAuthModal}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
+        {/* Global Dialogs & Modals */}
         <GlobalSearch />
         <AppModal modalConfig={modalConfig} closeModal={closeModal} />
         <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+
+        {/* Utility Modals */}
+        <GuideModal isOpen={guideModalOpen} onClose={() => setGuideModalOpen(false)} />
+        <ProfileModal isOpen={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
+        <SettingsModal isOpen={settingsModalOpen} onClose={() => setSettingsModalOpen(false)} />
+        <ChangePasswordModal
+          isOpen={changePasswordModalOpen}
+          onClose={() => setChangePasswordModalOpen(false)}
+        />
       </div>
     </AppProvider>
   );
