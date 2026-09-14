@@ -12,6 +12,7 @@ import {
   Mail,
   MapPin,
   CheckCircle,
+  KeyRound,
 } from 'lucide-react';
 import { Member, Role } from '../../types';
 import { initialMembers } from '../../lib/mockData';
@@ -37,6 +38,8 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
 
   // Form states
   const [formName, setFormName] = useState<string>('');
+  const [formUsername, setFormUsername] = useState<string>('');
+  const [formPassword, setFormPassword] = useState<string>('123');
   const [formEmail, setFormEmail] = useState<string>('');
   const [formPhone, setFormPhone] = useState<string>('');
   const [formRole, setFormRole] = useState<Role>('giao_vien');
@@ -55,6 +58,8 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
   const openAddModal = () => {
     setEditingMemberId(null);
     setFormName('');
+    setFormUsername('');
+    setFormPassword('123');
     setFormEmail('');
     setFormPhone('');
     setFormRole('giao_vien');
@@ -67,6 +72,8 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
   const openEditModal = (member: Member) => {
     setEditingMemberId(member.id);
     setFormName(member.name);
+    setFormUsername(member.username || '');
+    setFormPassword(member.password || '123');
     setFormEmail(member.email);
     setFormPhone(member.phone);
     setFormRole(member.role);
@@ -87,6 +94,8 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
             ? {
                 ...m,
                 name: formName.trim(),
+                username: formUsername.trim() || m.username,
+                password: formPassword.trim() || m.password || '123',
                 email: formEmail.trim(),
                 phone: formPhone.trim(),
                 role: formRole,
@@ -99,10 +108,21 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
         ),
       );
     } else {
+      const generatedUsername =
+        formUsername.trim() ||
+        formName
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]/g, '');
+
       const newMember: Member = {
         id: 'mem-' + Date.now(),
         name: formName.trim(),
-        email: formEmail.trim(),
+        username: generatedUsername,
+        password: formPassword.trim() || '123',
+        email: formEmail.trim() || `${generatedUsername}@tochuyenmon.edu.vn`,
         phone: formPhone.trim(),
         role: formRole,
         subject: formSubject,
@@ -268,9 +288,13 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
                   )}
                 </div>
 
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Thành viên • {member.subject} {member.campus ? `• ${member.campus}` : ''}
-                </p>
+                <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
+                  <span>Thành viên • {member.subject} {member.campus ? `• ${member.campus}` : ''}</span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-200/50">
+                    <KeyRound size={11} />
+                    <span>TK: <strong>{member.username || member.email}</strong> | MK: <strong>{member.password || '123'}</strong></span>
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -319,10 +343,10 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
       {/* MODAL: THÊM / SỬA GIÁO VIÊN */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {editingMemberId ? 'Chỉnh sửa thông tin giáo viên' : 'Thêm giáo viên vào tổ'}
+                {editingMemberId ? 'Chỉnh sửa thông tin giáo viên' : 'Thêm giáo viên & Cấp tài khoản'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -341,10 +365,41 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
                   type="text"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  placeholder="Thầy Nguyễn Văn A"
+                  placeholder="Thầy/Cô ..."
                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 font-medium"
                   required
                 />
+              </div>
+
+              {/* Account Credentials Group */}
+              <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40">
+                <div>
+                  <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                    <KeyRound size={12} className="text-amber-500" /> Tên đăng nhập *
+                  </label>
+                  <input
+                    type="text"
+                    value={formUsername}
+                    onChange={(e) => setFormUsername(e.target.value)}
+                    placeholder="VD: kieuoanh, thuygiang"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono text-slate-800 dark:text-slate-200"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                    Mật khẩu *
+                  </label>
+                  <input
+                    type="text"
+                    value={formPassword}
+                    onChange={(e) => setFormPassword(e.target.value)}
+                    placeholder="Mặc định: 123"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono text-slate-800 dark:text-slate-200"
+                    required
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

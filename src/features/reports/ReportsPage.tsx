@@ -94,7 +94,7 @@ export function ReportsPage() {
             <p><em>Ngày ..... tháng ..... năm 2026</em></p>
             <p><strong>TỔ TRƯỞNG CHUYÊN MÔN</strong></p>
             <br/><br/><br/>
-            <p><strong>${deptSettings.headTeacherName || 'Nguyễn Trường Thịnh'}</strong></p>
+            <p><strong>${deptSettings.headTeacherName || 'Bùi Thị Yến Nhi'}</strong></p>
           </div>
         </div>
       </body>
@@ -280,7 +280,7 @@ export function ReportsPage() {
             <p className="text-slate-400"><em>Lập báo cáo ngày {new Date().toLocaleDateString('vi-VN')}</em></p>
             <p className="font-bold text-slate-900 dark:text-white">TỔ TRƯỞNG CHUYÊN MÔN</p>
             <p className="font-bold pt-10 text-slate-900 dark:text-white">
-              {deptSettings.headTeacherName || 'Nguyễn Trường Thịnh'}
+              {deptSettings.headTeacherName || 'Bùi Thị Yến Nhi'}
             </p>
           </div>
         </div>

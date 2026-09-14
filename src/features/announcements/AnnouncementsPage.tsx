@@ -54,7 +54,7 @@ export function AnnouncementsPage() {
       title: formTitle.trim(),
       content: formContent.trim(),
       type: formType,
-      authorName: 'Nguyễn Trường Thịnh',
+      authorName: 'Bùi Thị Yến Nhi',
       authorRole: 'Tổ trưởng',
       isPinned: formIsPinned,
       readBy: ['mem-1'],

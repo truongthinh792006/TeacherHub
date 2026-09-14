@@ -43,7 +43,7 @@ export function KPIPage() {
       {
         id: 'kpi-1',
         teacherId: 'mem-1',
-        teacherName: 'Nguyễn Trường Thịnh',
+        teacherName: 'Bùi Thị Yến Nhi',
         type: 'PLUS',
         points: 5,
         category: 'THAO_GIANG',
@@ -53,7 +53,7 @@ export function KPIPage() {
       {
         id: 'kpi-2',
         teacherId: 'mem-1',
-        teacherName: 'Nguyễn Trường Thịnh',
+        teacherName: 'Bùi Thị Yến Nhi',
         type: 'PLUS',
         points: 3,
         category: 'GIAO_AN',
@@ -63,7 +63,7 @@ export function KPIPage() {
       {
         id: 'kpi-3',
         teacherId: 'mem-2',
-        teacherName: 'Trần Thị Mai Lan',
+        teacherName: 'Bùi Thị Kiều Oanh',
         type: 'PLUS',
         points: 3,
         category: 'GIAO_AN',
@@ -73,7 +73,7 @@ export function KPIPage() {
       {
         id: 'kpi-4',
         teacherId: 'mem-3',
-        teacherName: 'Lê Hoàng Nam',
+        teacherName: 'Đặng Thị Thúy Giang',
         type: 'PLUS',
         points: 5,
         category: 'HOAT_DONG',

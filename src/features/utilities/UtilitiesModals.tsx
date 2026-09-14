@@ -86,8 +86,8 @@ export function GuideModal({ isOpen, onClose }: { isOpen: boolean; onClose: () =
 // 2. HỒ SƠ CỦA TÔI MODAL
 // ---------------------------------------------------------------------------
 export function ProfileModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const [name, setName] = useState('Nguyễn Trường Thịnh');
-  const [email, setEmail] = useState('truongthinh@teacherhub.edu.vn');
+  const [name, setName] = useState('Bùi Thị Yến Nhi');
+  const [email, setEmail] = useState('yennhi@tochuyenmon.edu.vn');
   const [phone, setPhone] = useState('0912 345 678');
   const [subject, setSubject] = useState('Tin học');
   const [saved, setSaved] = useState(false);

@@ -1,3 +1,4 @@
 npm.cmd run preview
 npm.cmd run build
 npm.cmd run dev
+Kiểm tra Firestore Rules trên console.firebase.google.com để đảm bảo quyền đọc/ghi không bị khóa sau 30 ngày.

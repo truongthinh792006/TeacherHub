@@ -42,6 +42,7 @@ import {
 import { GlobalSearch } from '../components/ui/GlobalSearch';
 import { AppModal } from '../components/ui/AppModal';
 import { AuthModal } from '../components/auth/AuthModal';
+import { DepartmentLoginPage } from '../components/auth/DepartmentLoginPage';
 import { InstallPWAButton } from '../components/pwa/InstallPWAButton';
 
 import {
@@ -51,6 +52,7 @@ import {
   FirebaseAuthSyncState,
   GlobalFocus,
   JournalEntry,
+  Member,
   ModalConfig,
   PPCTPlan,
   Prompt,
@@ -193,6 +195,16 @@ function HeaderCloudSyncIndicator({
 }
 
 export default function App() {
+  const [currentUser, setCurrentUser] = useState<Member | null>(() => {
+    try {
+      const saved = window.localStorage.getItem('tocm_current_user');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return null;
+  });
+
   const [darkMode, setDarkMode] = useState<boolean>(
     () => window.localStorage.getItem('thp_darkMode') === 'true',
   );
@@ -405,6 +417,34 @@ export default function App() {
     }
   };
 
+  const handleLogout = useCallback(() => {
+    if (window.confirm('Bạn có chắc muốn đăng xuất khỏi Tổ Chuyên Môn?')) {
+      window.localStorage.removeItem('tocm_current_user');
+      setCurrentUser(null);
+      firebaseAuth.logout();
+    }
+  }, [firebaseAuth]);
+
+  // If not logged in, show Department Login Cover Page
+  if (!currentUser) {
+    return (
+      <div className={darkMode ? 'dark' : ''}>
+        <DepartmentLoginPage
+          onLoginSuccess={(member) => {
+            setCurrentUser(member);
+          }}
+        />
+      </div>
+    );
+  }
+
+  const userRoleTitle =
+    currentUser.role === 'to_truong'
+      ? 'Tổ trưởng'
+      : currentUser.role === 'to_pho'
+      ? 'Tổ phó'
+      : 'Giáo viên';
+
   return (
     <AppProvider value={contextValue}>
       <div
@@ -419,16 +459,12 @@ export default function App() {
               activeTab={activeTab}
               onSelectTab={(tab) => setActiveTab(tab)}
               departmentCode={initialDepartmentSettings.departmentCode}
-              userRoleTitle="Tổ trưởng"
+              userRoleTitle={userRoleTitle}
               onOpenGuide={() => setGuideModalOpen(true)}
               onOpenProfile={() => setProfileModalOpen(true)}
               onOpenSettings={() => setSettingsModalOpen(true)}
               onOpenChangePassword={() => setChangePasswordModalOpen(true)}
-              onLogout={() => {
-                if (window.confirm('Bạn có chắc muốn đăng xuất?')) {
-                  firebaseAuth.logout();
-                }
-              }}
+              onLogout={handleLogout}
             />
           </div>
 
@@ -449,7 +485,7 @@ export default function App() {
                     setMobileSidebarOpen(false);
                   }}
                   departmentCode={initialDepartmentSettings.departmentCode}
-                  userRoleTitle="Tổ trưởng"
+                  userRoleTitle={userRoleTitle}
                   onOpenGuide={() => {
                     setGuideModalOpen(true);
                     setMobileSidebarOpen(false);
@@ -467,7 +503,7 @@ export default function App() {
                     setMobileSidebarOpen(false);
                   }}
                   onLogout={() => {
-                    firebaseAuth.logout();
+                    handleLogout();
                     setMobileSidebarOpen(false);
                   }}
                   onCloseMobile={() => setMobileSidebarOpen(false)}
@@ -512,13 +548,19 @@ export default function App() {
                 {/* User avatar / profile button */}
                 <button
                   onClick={() => setProfileModalOpen(true)}
-                  className="flex items-center gap-2 p-1 pl-2 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full border border-slate-200/60 dark:border-slate-700/60 transition-colors"
+                  className="flex items-center gap-2 p-1 pl-2.5 pr-1.5 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full border border-slate-200/60 dark:border-slate-700/60 transition-colors"
+                  title="Xem hồ sơ cá nhân"
                 >
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100 hidden sm:inline">
-                    {firebaseAuth.user?.displayName || 'Thịnh (Tổ trưởng)'}
-                  </span>
-                  <div className="w-7 h-7 rounded-full bg-[#0f1e36] text-white flex items-center justify-center font-black text-xs shadow-sm">
-                    {firebaseAuth.user?.displayName ? firebaseAuth.user.displayName.charAt(0) : 'T'}
+                  <div className="text-right hidden sm:block leading-tight">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+                      {currentUser.name}
+                    </span>
+                    <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 block">
+                      {userRoleTitle}
+                    </span>
+                  </div>
+                  <div className="w-7 h-7 rounded-full bg-[#0f1e36] text-amber-400 border border-amber-400/40 flex items-center justify-center font-black text-xs shadow-sm">
+                    {currentUser.name.charAt(0)}
                   </div>
                 </button>
               </div>

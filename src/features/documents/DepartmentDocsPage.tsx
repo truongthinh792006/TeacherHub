@@ -41,7 +41,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
         id: 'doc-1',
         title: 'Biên bản Sinh hoạt chuyên môn theo Nghiên cứu bài học - Tháng 9',
         category: 'SO_HOP',
-        author: 'Nguyễn Trường Thịnh',
+        author: 'Bùi Thị Yến Nhi',
         date: '2026-09-10',
         url: 'https://docs.google.com/document/d/example_meeting_1',
         notes: 'Thống nhất kế hoạch bài dạy chủ đề Python Khối 10',
@@ -50,7 +50,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
         id: 'doc-2',
         title: 'Kế hoạch giáo dục Tổ Tin học năm học 2026-2027',
         category: 'KE_HOACH',
-        author: 'Nguyễn Trường Thịnh',
+        author: 'Bùi Thị Yến Nhi',
         date: '2026-09-05',
         url: 'https://docs.google.com/document/d/example_plan_yearly',
         notes: 'Đã được Ban Giám Hiệu phê duyệt',
@@ -59,7 +59,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
         id: 'doc-3',
         title: 'Ma trận & Bản đặc tả Đề kiểm tra Giữa học kỳ 1 - Tin học 10, 11, 12',
         category: 'DE_THI',
-        author: 'Trần Thị Mai Lan',
+        author: 'Bùi Thị Kiều Oanh',
         date: '2026-09-12',
         url: 'https://docs.google.com/spreadsheets/d/example_matrix',
         notes: 'Khung ma trận 70% trắc nghiệm + 30% tự luận thực hành',
@@ -68,7 +68,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
         id: 'doc-4',
         title: 'Tài liệu bồi dưỡng Giáo viên Tin học GDPT 2018 - Python & Web',
         category: 'TAI_LIEU_CHUNG',
-        author: 'Lê Hoàng Nam',
+        author: 'Đặng Thị Thúy Giang',
         date: '2026-09-01',
         url: 'https://drive.google.com/drive/folders/example_shared',
         notes: 'Kho tài liệu tham khảo và source code mẫu',
@@ -84,7 +84,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formTitle, setFormTitle] = useState('');
   const [formCategory, setFormCategory] = useState<DepartmentDocItem['category']>('SO_HOP');
-  const [formAuthor, setFormAuthor] = useState('Nguyễn Trường Thịnh');
+  const [formAuthor, setFormAuthor] = useState('Bùi Thị Yến Nhi');
   const [formUrl, setFormUrl] = useState('');
   const [formNotes, setFormNotes] = useState('');
 

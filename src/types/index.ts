@@ -18,6 +18,8 @@ export interface Member extends BaseRecord {
   role: Role;
   subject: string;
   phone: string;
+  username?: string; // Tên đăng nhập vào tổ
+  password?: string; // Mật khẩu đăng nhập
   campus?: string; // Điểm trường công tác
   canApproveDocuments: boolean; // Quyền duyệt tài liệu/hồ sơ nộp
   isActive: boolean; // Trạng thái hoạt động (false: đã chuyển trường / nghỉ)

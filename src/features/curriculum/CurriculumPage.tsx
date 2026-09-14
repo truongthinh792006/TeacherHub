@@ -89,21 +89,21 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
       {
         id: 'sub-1',
         teacherId: 'mem-1',
-        teacherName: 'Nguyễn Trường Thịnh',
+        teacherName: 'Bùi Thị Yến Nhi',
         title: 'Chủ đề 3: Cấu trúc rẽ nhánh (if-else) trong Python',
         grade: '10',
         lessonNumber: 'Tiết 11-12',
         submittedAt: '2026-09-12',
         docUrl: 'https://docs.google.com/document/d/example1',
         status: 'DA_DUYET',
-        reviewerName: 'Trần Thị Mai Lan',
+        reviewerName: 'Bùi Thị Kiều Oanh',
         feedback: 'Kế hoạch bài dạy soạn theo 4 hoạt động 5512 rất chi tiết, có phiếu bài tập phân hóa.',
         reviewedAt: '2026-09-13',
       },
       {
         id: 'sub-2',
         teacherId: 'mem-3',
-        teacherName: 'Lê Hoàng Nam',
+        teacherName: 'Đặng Thị Thúy Giang',
         title: 'Chủ đề 4: Mạng máy tính & Bảo mật thông tin',
         grade: '12',
         lessonNumber: 'Tiết 15-16',
@@ -128,9 +128,9 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
       {
         id: 'eval-1',
         recordType: 'EVALUATION',
-        teacherName: 'Nguyễn Trường Thịnh',
-        observerName: 'Trần Thị Mai Lan',
-        className: '10A1',
+        teacherName: 'Bùi Thị Kiều Oanh',
+        observerName: 'Bùi Thị Yến Nhi',
+        className: '11A1',
         lessonName: 'Bài 13: Cấu trúc lặp for trong Python',
         date: '2026-09-10',
         period: 2,
@@ -175,9 +175,9 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
 
   // Modal State for Lesson Evaluation (5555)
   const [isEvalModalOpen, setIsEvalModalOpen] = useState(false);
-  const [evalTeacherName, setEvalTeacherName] = useState('Nguyễn Trường Thịnh');
-  const [evalObserverName, setEvalObserverName] = useState('Trần Thị Mai Lan');
-  const [evalClass, setEvalClass] = useState('10A1');
+  const [evalTeacherName, setEvalTeacherName] = useState('Bùi Thị Kiều Oanh');
+  const [evalObserverName, setEvalObserverName] = useState('Bùi Thị Yến Nhi');
+  const [evalClass, setEvalClass] = useState('11A1');
   const [evalLessonName, setEvalLessonName] = useState('');
   const [evalDate, setEvalDate] = useState(new Date().toISOString().split('T')[0]);
   const [evalPeriod, setEvalPeriod] = useState(2);
@@ -207,7 +207,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
     const newSub: LessonPlanSubmission = {
       id: 'sub-' + Date.now(),
       teacherId: 'mem-1',
-      teacherName: 'Nguyễn Trường Thịnh',
+      teacherName: 'Bùi Thị Yến Nhi',
       title: subFormTitle.trim(),
       grade: subFormGrade,
       lessonNumber: subFormLessonNum.trim() || 'Tiết 1',
