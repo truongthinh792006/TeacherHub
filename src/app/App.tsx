@@ -279,6 +279,7 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState<boolean>(false);
   const [globalFocus, setGlobalFocus] = useState<GlobalFocus | null>(null);
+  const [syncRevision, setSyncRevision] = useState<number>(0);
 
   // Utility modals state
   const [guideModalOpen, setGuideModalOpen] = useState<boolean>(false);
@@ -319,6 +320,7 @@ export default function App() {
     studentsCtrl.refresh();
     ppctCtrl.refresh();
     departmentCtrl.refresh();
+    setSyncRevision((prev) => prev + 1);
   }, [tasksCtrl, promptsCtrl, docsCtrl, journalCtrl, studentsCtrl, ppctCtrl, departmentCtrl]);
 
   // Firebase Auth & Cloud Firestore Sync hook
@@ -645,7 +647,7 @@ export default function App() {
               className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 relative z-20"
               id="scroll-container"
             >
-              <div className="max-w-7xl mx-auto">{renderPage()}</div>
+              <div key={syncRevision} className="max-w-7xl mx-auto">{renderPage()}</div>
             </div>
           </main>
         </div>

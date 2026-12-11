@@ -18,11 +18,11 @@ import {
   serverTimestamp,
   User,
 } from './firebase';
-import { AllowedUserRecord, BackupData, UserRole } from '../types';
+import { AllowedUserRecord, UserRole } from '../types';
 import { StorageService } from './storage.service';
-import { validateBackupData } from './backup.validator';
 
 const CLOUD_SYNC_TIME_KEY = 'thp_firebase_last_synced';
+const SHARED_SYNC_TIME_KEY = 'thp_firebase_shared_last_synced';
 
 // Unique session ID per browser tab session
 const SESSION_ID: string = (() => {
@@ -73,6 +73,7 @@ export const FirebaseService = {
   logout: async (): Promise<void> => {
     await signOut(auth);
     window.localStorage.removeItem(CLOUD_SYNC_TIME_KEY);
+    window.localStorage.removeItem(SHARED_SYNC_TIME_KEY);
   },
 
   // Sync Timestamp Helpers
@@ -84,23 +85,90 @@ export const FirebaseService = {
     window.localStorage.setItem(CLOUD_SYNC_TIME_KEY, iso);
   },
 
-  // Firestore Sync Operations
-  uploadToCloud: async (user: User): Promise<void> => {
+  getSharedLastSyncedAt: (): string | null => {
+    return window.localStorage.getItem(SHARED_SYNC_TIME_KEY);
+  },
+
+  setSharedLastSyncedAt: (iso: string): void => {
+    window.localStorage.setItem(SHARED_SYNC_TIME_KEY, iso);
+  },
+
+  // Personal Firestore Sync (tasks, prompts, journals, students, darkMode)
+  uploadPersonalToCloud: async (user: User): Promise<void> => {
     if (!user) throw new Error('Người dùng chưa đăng nhập.');
 
-    const localPayload = StorageService.getCurrentBackupPayload();
-    const backupData: BackupData = {
-      app: 'TeacherHubPro',
-      schemaVersion: 1,
-      version: '1.2.0',
-      exportedAt: new Date().toISOString(),
-      data: localPayload,
-    };
-
+    const personalPayload = StorageService.getPersonalPayload();
     const docRef = doc(db, 'users', user.uid, 'data', 'main');
     const nowTime = Date.now();
     await setDoc(docRef, {
-      ...backupData,
+      app: 'TeacherHubPro',
+      schemaVersion: 1,
+      version: '1.2.0',
+      scope: 'personal',
+      exportedAt: new Date(nowTime).toISOString(),
+      data: personalPayload,
+      updatedAtClient: nowTime,
+      updatedAtServer: serverTimestamp(),
+      userEmail: user.email,
+      userName: user.displayName,
+      lastUpdatedBySession: SESSION_ID,
+    });
+
+    FirebaseService.setLastSyncedAt(new Date(nowTime).toISOString());
+  },
+
+  downloadPersonalFromCloud: async (
+    user: User,
+    options: { createSnapshot?: boolean; snapshotReason?: string } = {},
+  ): Promise<boolean> => {
+    if (!user) throw new Error('Người dùng chưa đăng nhập.');
+
+    const docRef = doc(db, 'users', user.uid, 'data', 'main');
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) return false;
+
+    const cloudData = snap.data();
+    const raw = cloudData?.data;
+    if (!raw || typeof raw !== 'object') return false;
+
+    if (options.createSnapshot !== false) {
+      const reason =
+        options.snapshotReason ||
+        `Snapshot tự động trước khi nạp dữ liệu cá nhân lúc ${new Date().toLocaleString('vi-VN')}`;
+      StorageService.createSafetySnapshot(reason);
+    }
+
+    const personalSlice = {
+      ...(Array.isArray(raw.tasks) ? { tasks: raw.tasks } : {}),
+      ...(Array.isArray(raw.prompts) ? { prompts: raw.prompts } : {}),
+      ...(Array.isArray(raw.journals) ? { journals: raw.journals } : {}),
+      ...(Array.isArray(raw.students) ? { students: raw.students } : {}),
+      ...(typeof raw.darkMode === 'boolean' ? { darkMode: raw.darkMode } : {}),
+    };
+
+    const success = StorageService.applyRemotePayload(personalSlice);
+    if (!success) {
+      throw new Error('Ghi dữ liệu cá nhân vào LocalStorage thất bại.');
+    }
+
+    FirebaseService.setLastSyncedAt(new Date().toISOString());
+    return true;
+  },
+
+  // Shared Department Firestore Sync (department, ppct, docs, tocm_*)
+  uploadSharedToCloud: async (user: User): Promise<void> => {
+    if (!user) throw new Error('Người dùng chưa đăng nhập.');
+
+    const sharedPayload = StorageService.getSharedPayload();
+    const docRef = doc(db, 'departments', 'main', 'data', 'shared');
+    const nowTime = Date.now();
+    await setDoc(docRef, {
+      app: 'TeacherHubPro',
+      schemaVersion: 1,
+      version: '1.2.0',
+      scope: 'shared',
+      exportedAt: new Date(nowTime).toISOString(),
+      data: sharedPayload,
       updatedAtClient: nowTime,
       updatedAtServer: serverTimestamp(),
       userEmail: user.email,
@@ -109,7 +177,67 @@ export const FirebaseService = {
     });
 
     const nowIso = new Date(nowTime).toISOString();
+    FirebaseService.setSharedLastSyncedAt(nowIso);
     FirebaseService.setLastSyncedAt(nowIso);
+  },
+
+  downloadSharedFromCloud: async (
+    user: User,
+    options: { createSnapshot?: boolean; snapshotReason?: string } = {},
+  ): Promise<boolean> => {
+    if (!user) throw new Error('Người dùng chưa đăng nhập.');
+
+    const docRef = doc(db, 'departments', 'main', 'data', 'shared');
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) return false;
+
+    const cloudData = snap.data();
+    const raw = cloudData?.data;
+    if (!raw || typeof raw !== 'object') return false;
+
+    if (options.createSnapshot !== false) {
+      const reason =
+        options.snapshotReason ||
+        `Snapshot tự động trước khi cập nhật dữ liệu Tổ chuyên môn lúc ${new Date().toLocaleString('vi-VN')}`;
+      StorageService.createSafetySnapshot(reason);
+    }
+
+    const sharedSlice = {
+      ...(Array.isArray(raw.docs) ? { docs: raw.docs } : {}),
+      ...(Array.isArray(raw.ppct) ? { ppct: raw.ppct } : {}),
+      ...(Array.isArray(raw.department) ? { department: raw.department } : {}),
+      ...(Array.isArray(raw.members) ? { members: raw.members } : {}),
+      ...(Array.isArray(raw.assignments) ? { assignments: raw.assignments } : {}),
+      ...(Array.isArray(raw.departmentTasks) ? { departmentTasks: raw.departmentTasks } : {}),
+      ...(Array.isArray(raw.announcements) ? { announcements: raw.announcements } : {}),
+      ...(Array.isArray(raw.timetable) ? { timetable: raw.timetable } : {}),
+      ...(raw.departmentSettings && typeof raw.departmentSettings === 'object'
+        ? { departmentSettings: raw.departmentSettings }
+        : {}),
+      ...(Array.isArray(raw.curriculumPpct) ? { curriculumPpct: raw.curriculumPpct } : {}),
+      ...(Array.isArray(raw.lessonPlans) ? { lessonPlans: raw.lessonPlans } : {}),
+      ...(Array.isArray(raw.evaluations) ? { evaluations: raw.evaluations } : {}),
+      ...(Array.isArray(raw.kpiRecords) ? { kpiRecords: raw.kpiRecords } : {}),
+      ...(Array.isArray(raw.departmentDocuments) ? { departmentDocuments: raw.departmentDocuments } : {}),
+    };
+
+    const success = StorageService.applyRemotePayload(sharedSlice);
+    if (!success) {
+      throw new Error('Ghi dữ liệu Tổ chuyên môn vào LocalStorage thất bại.');
+    }
+
+    const nowIso = new Date().toISOString();
+    FirebaseService.setSharedLastSyncedAt(nowIso);
+    FirebaseService.setLastSyncedAt(nowIso);
+    return true;
+  },
+
+  // Combined Full Upload / Download (Manual override buttons)
+  uploadToCloud: async (user: User): Promise<void> => {
+    await Promise.all([
+      FirebaseService.uploadPersonalToCloud(user),
+      FirebaseService.uploadSharedToCloud(user),
+    ]);
   },
 
   downloadFromCloud: async (
@@ -118,38 +246,14 @@ export const FirebaseService = {
   ): Promise<boolean> => {
     if (!user) throw new Error('Người dùng chưa đăng nhập.');
 
-    const docRef = doc(db, 'users', user.uid, 'data', 'main');
-    const snap = await getDoc(docRef);
+    const [personalOk, sharedOk] = await Promise.all([
+      FirebaseService.downloadPersonalFromCloud(user, options),
+      FirebaseService.downloadSharedFromCloud(user, { ...options, createSnapshot: false }),
+    ]);
 
-    if (!snap.exists()) {
-      throw new Error('Chưa có bản lưu nào trên Cloud Firestore của tài khoản này.');
+    if (!personalOk && !sharedOk) {
+      throw new Error('Chưa có bản lưu nào trên Cloud Firestore.');
     }
-
-    const cloudData = snap.data();
-    const validation = validateBackupData(cloudData);
-
-    if (!validation.isValid || !validation.data) {
-      throw new Error(
-        `Dữ liệu trên Cloud Firestore không hợp lệ:\n• ${validation.errors.join('\n• ')}`,
-      );
-    }
-
-    // 1. Create safety snapshot before overwriting (if requested or by default)
-    if (options.createSnapshot !== false) {
-      const reason =
-        options.snapshotReason ||
-        `Snapshot tự động trước khi nạp dữ liệu Firebase Cloud lúc ${new Date().toLocaleString('vi-VN')}`;
-      StorageService.createSafetySnapshot(reason);
-    }
-
-    // 2. Overwrite atomically
-    const success = StorageService.atomicSetAll(validation.data.data);
-    if (!success) {
-      throw new Error('Ghi dữ liệu vào LocalStorage thất bại (dung lượng trình duyệt có thể bị đầy).');
-    }
-
-    const nowIso = new Date().toISOString();
-    FirebaseService.setLastSyncedAt(nowIso);
     return true;
   },
 
@@ -158,38 +262,51 @@ export const FirebaseService = {
   ): Promise<{ action: 'UPLOADED' | 'DOWNLOADED' | 'EQUAL'; message: string }> => {
     if (!user) throw new Error('Người dùng chưa đăng nhập.');
 
-    const docRef = doc(db, 'users', user.uid, 'data', 'main');
-    const snap = await getDoc(docRef);
+    let downloadedSomething = false;
 
-    if (!snap.exists()) {
-      // First time user: upload local database to cloud
-      await FirebaseService.uploadToCloud(user);
-      return {
-        action: 'UPLOADED',
-        message: 'Đã khởi tạo và tải toàn bộ dữ liệu máy bạn lên Cloud Firestore!',
-      };
+    // 1. Sync Personal Workspace (users/{uid}/data/main)
+    const personalRef = doc(db, 'users', user.uid, 'data', 'main');
+    const personalSnap = await getDoc(personalRef);
+    if (!personalSnap.exists()) {
+      await FirebaseService.uploadPersonalToCloud(user);
+    } else {
+      const personalModified = personalSnap.data().updatedAtClient || 0;
+      const lastPersonalIso = FirebaseService.getLastSyncedAt();
+      const localPersonalTime = lastPersonalIso ? new Date(lastPersonalIso).getTime() : 0;
+      if (personalModified > localPersonalTime + 3000) {
+        await FirebaseService.downloadPersonalFromCloud(user);
+        downloadedSomething = true;
+      } else {
+        await FirebaseService.uploadPersonalToCloud(user);
+      }
     }
 
-    const cloudData = snap.data();
-    const cloudModified = cloudData.updatedAtClient || 0;
-    const lastSyncIso = FirebaseService.getLastSyncedAt();
-    const localSyncTime = lastSyncIso ? new Date(lastSyncIso).getTime() : 0;
+    // 2. Sync Shared Department Workspace (departments/main/data/shared)
+    const sharedRef = doc(db, 'departments', 'main', 'data', 'shared');
+    const sharedSnap = await getDoc(sharedRef);
+    if (!sharedSnap.exists()) {
+      await FirebaseService.uploadSharedToCloud(user);
+    } else {
+      const sharedModified = sharedSnap.data().updatedAtClient || 0;
+      const lastSharedIso = FirebaseService.getSharedLastSyncedAt();
+      const localSharedTime = lastSharedIso ? new Date(lastSharedIso).getTime() : 0;
+      if (sharedModified > localSharedTime + 1000) {
+        await FirebaseService.downloadSharedFromCloud(user, { createSnapshot: !downloadedSomething });
+        downloadedSomething = true;
+      }
+    }
 
-    // Check if cloud data is noticeably newer (more than 3 seconds diff)
-    if (cloudModified > localSyncTime + 3000) {
-      await FirebaseService.downloadFromCloud(user);
+    if (downloadedSomething) {
       return {
         action: 'DOWNLOADED',
-        message: 'Đã tải dữ liệu mới nhất từ Cloud Firestore về máy của bạn!',
-      };
-    } else {
-      // Local is equal or newer -> upload to Cloud
-      await FirebaseService.uploadToCloud(user);
-      return {
-        action: 'UPLOADED',
-        message: 'Đã sao lưu toàn bộ dữ liệu mới nhất lên Cloud Firestore!',
+        message: 'Đã đồng bộ dữ liệu cá nhân và dữ liệu chung Tổ chuyên môn mới nhất!',
       };
     }
+
+    return {
+      action: 'UPLOADED',
+      message: 'Đã sao lưu dữ liệu mới nhất lên Cloud Firestore!',
+    };
   },
 
   // Whitelist & Role Access Control

@@ -13,6 +13,7 @@ import {
   UserRole,
 } from '../types';
 import { FirebaseService } from '../lib/firebase.service';
+import { StorageService, isSharedCollection } from '../lib/storage.service';
 import { formatFirebaseError } from '../lib/firebaseErrors';
 
 interface UseFirebaseAuthSyncProps {
@@ -40,7 +41,12 @@ export function useFirebaseAuthSync({
     lastSyncedAtRef.current = lastSyncedAt;
   }, [lastSyncedAt]);
 
-  const isInitialSnapshotRef = useRef(true);
+  const isInitialPersonalSnapshotRef = useRef(true);
+  const isInitialSharedSnapshotRef = useRef(true);
+
+  useEffect(() => {
+    StorageService.installLocalStorageSyncWatcher();
+  }, []);
 
   const clearAccessDenied = useCallback(() => {
     setAccessDeniedEmail(null);
@@ -112,92 +118,156 @@ export function useFirebaseAuthSync({
     };
   }, []);
 
-  // Realtime Firestore Listener when logged in
+  // Realtime Firestore Listeners (Personal + Shared Department) when logged in
   useEffect(() => {
     if (!currentUser) return;
 
-    isInitialSnapshotRef.current = true;
-    const docRef = doc(db, 'users', currentUser.uid, 'data', 'main');
+    isInitialPersonalSnapshotRef.current = true;
+    isInitialSharedSnapshotRef.current = true;
+    const mySessionId = FirebaseService.getSessionId();
 
-    const unsubscribe = onSnapshot(
-      docRef,
+    const personalRef = doc(db, 'users', currentUser.uid, 'data', 'main');
+    const unsubPersonal = onSnapshot(
+      personalRef,
       (docSnap) => {
-        // 1. Ignore if local write in progress
-        if (docSnap.metadata.hasPendingWrites) {
+        if (docSnap.metadata.hasPendingWrites) return;
+        if (isInitialPersonalSnapshotRef.current) {
+          isInitialPersonalSnapshotRef.current = false;
+          return;
+        }
+        if (!docSnap.exists()) return;
+
+        const data = docSnap.data();
+        if (data.lastUpdatedBySession && data.lastUpdatedBySession === mySessionId) {
           return;
         }
 
-        // 2. Skip first trigger on attach to avoid duplicate download on load
-        if (isInitialSnapshotRef.current) {
-          isInitialSnapshotRef.current = false;
-          return;
-        }
+        const remoteTime = data.updatedAtClient || 0;
+        const localSyncTime = lastSyncedAtRef.current
+          ? new Date(lastSyncedAtRef.current).getTime()
+          : 0;
 
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          const remoteSession = data.lastUpdatedBySession;
-          const mySessionId = FirebaseService.getSessionId();
-
-          // 3. Ignore if update originated from this browser tab / session
-          if (remoteSession && remoteSession === mySessionId) {
-            return;
-          }
-
-          const remoteTime = data.updatedAtClient || 0;
-          const localSyncTime = lastSyncedAtRef.current
-            ? new Date(lastSyncedAtRef.current).getTime()
-            : 0;
-
-          // 4. Only trigger when remote update happened more recently than local sync
-          if (remoteTime > localSyncTime + 1000) {
-            FirebaseService.downloadFromCloud(currentUser, {
-              createSnapshot: true,
-              snapshotReason: `Snapshot tự động trước khi đồng bộ từ thiết bị khác lúc ${new Date().toLocaleString('vi-VN')}`,
+        if (remoteTime > localSyncTime + 1000) {
+          FirebaseService.downloadPersonalFromCloud(currentUser, {
+            createSnapshot: true,
+            snapshotReason: `Snapshot tự động trước khi đồng bộ cá nhân từ thiết bị khác lúc ${new Date().toLocaleString('vi-VN')}`,
+          })
+            .then((ok) => {
+              if (!ok) return;
+              setLastSyncedAt(new Date().toISOString());
+              if (onDataRestored) onDataRestored();
             })
-              .then(() => {
-                const nowIso = new Date().toISOString();
-                setLastSyncedAt(nowIso);
-                if (onDataRestored) onDataRestored();
-                if (showAlert) {
-                  showAlert(
-                    'Đồng bộ Realtime',
-                    'Dữ liệu vừa được tự động cập nhật từ phiên làm việc trên thiết bị khác!',
-                  );
-                }
-              })
-              .catch((err) => console.error('[Realtime Sync Error]', err));
-          }
+            .catch((err) => console.error('[Personal Realtime Sync Error]', err));
         }
       },
       (error) => {
-        console.warn('[Firestore onSnapshot error]', error);
+        console.warn('[Firestore personal onSnapshot error]', error);
       },
     );
 
-    return () => unsubscribe();
+    const sharedRef = doc(db, 'departments', 'main', 'data', 'shared');
+    const unsubShared = onSnapshot(
+      sharedRef,
+      (docSnap) => {
+        if (docSnap.metadata.hasPendingWrites) return;
+        if (isInitialSharedSnapshotRef.current) {
+          isInitialSharedSnapshotRef.current = false;
+          return;
+        }
+        if (!docSnap.exists()) return;
+
+        const data = docSnap.data();
+        if (data.lastUpdatedBySession && data.lastUpdatedBySession === mySessionId) {
+          return;
+        }
+
+        const remoteTime = data.updatedAtClient || 0;
+        const sharedIso = FirebaseService.getSharedLastSyncedAt();
+        const localSharedTime = sharedIso ? new Date(sharedIso).getTime() : 0;
+
+        if (remoteTime > localSharedTime + 1000) {
+          const updater = data.userName || data.userEmail || 'thành viên khác';
+          FirebaseService.downloadSharedFromCloud(currentUser, {
+            createSnapshot: true,
+            snapshotReason: `Snapshot tự động trước khi nhận cập nhật Tổ chuyên môn từ ${updater}`,
+          })
+            .then((ok) => {
+              if (!ok) return;
+              setLastSyncedAt(new Date().toISOString());
+              if (onDataRestored) onDataRestored();
+              if (showAlert) {
+                showAlert(
+                  'Cập nhật Tổ chuyên môn',
+                  `Dữ liệu chung của Tổ vừa được tự động cập nhật từ ${updater}!`,
+                );
+              }
+            })
+            .catch((err) => console.error('[Shared Realtime Sync Error]', err));
+        }
+      },
+      (error) => {
+        console.warn('[Firestore shared onSnapshot error]', error);
+      },
+    );
+
+    return () => {
+      unsubPersonal();
+      unsubShared();
+    };
   }, [currentUser, onDataRestored, showAlert]);
 
-  // Realtime Cloud Auto-upload on local mutations (debounced 2.5s)
+  // Realtime Cloud Auto-upload on local mutations (debounced 2.5s, scoped to personal vs shared)
   useEffect(() => {
     if (!currentUser) return;
 
-    let debounceTimer: ReturnType<typeof setTimeout>;
-    const handleStorageChanged = () => {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(async () => {
-        try {
-          await FirebaseService.uploadToCloud(currentUser);
-          const nowIso = new Date().toISOString();
-          setLastSyncedAt(nowIso);
-        } catch (err) {
-          console.warn('[Auto Cloud Sync Warning]', err);
-        }
-      }, 2500);
+    let personalTimer: ReturnType<typeof setTimeout>;
+    let sharedTimer: ReturnType<typeof setTimeout>;
+
+    const handleStorageChanged = (event: Event) => {
+      const customEvent = event as CustomEvent<{ collection?: string; scope?: string }>;
+      const collectionName = customEvent.detail?.collection;
+
+      if (collectionName === 'all') {
+        clearTimeout(personalTimer);
+        clearTimeout(sharedTimer);
+        sharedTimer = setTimeout(async () => {
+          try {
+            await FirebaseService.uploadToCloud(currentUser);
+            setLastSyncedAt(new Date().toISOString());
+          } catch (err) {
+            console.warn('[Auto Cloud Sync Warning]', err);
+          }
+        }, 2500);
+        return;
+      }
+
+      if (customEvent.detail?.scope === 'shared' || isSharedCollection(collectionName)) {
+        clearTimeout(sharedTimer);
+        sharedTimer = setTimeout(async () => {
+          try {
+            await FirebaseService.uploadSharedToCloud(currentUser);
+            setLastSyncedAt(new Date().toISOString());
+          } catch (err) {
+            console.warn('[Auto Shared Sync Warning]', err);
+          }
+        }, 2500);
+      } else {
+        clearTimeout(personalTimer);
+        personalTimer = setTimeout(async () => {
+          try {
+            await FirebaseService.uploadPersonalToCloud(currentUser);
+            setLastSyncedAt(new Date().toISOString());
+          } catch (err) {
+            console.warn('[Auto Personal Sync Warning]', err);
+          }
+        }, 2500);
+      }
     };
 
     window.addEventListener('thp_storage_changed', handleStorageChanged);
     return () => {
-      clearTimeout(debounceTimer);
+      clearTimeout(personalTimer);
+      clearTimeout(sharedTimer);
       window.removeEventListener('thp_storage_changed', handleStorageChanged);
     };
   }, [currentUser]);

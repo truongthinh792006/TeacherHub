@@ -19,7 +19,54 @@ import {
 
 const SNAPSHOT_KEY = 'thp_safety_snapshot';
 
+let isSilentRemoteWrite = false;
+let watcherInstalled = false;
+
+export const SHARED_COLLECTIONS = new Set([
+  'docs',
+  'ppct',
+  'department',
+  'tocm_members',
+  'tocm_teaching_assignments',
+  'tocm_department_tasks',
+  'tocm_announcements',
+  'tocm_timetable_slots',
+  'tocm_department_settings',
+  'tocm_curriculum_ppct',
+  'tocm_lesson_plans_5512',
+  'tocm_evaluations_5555',
+  'tocm_kpi_records',
+  'tocm_department_documents',
+]);
+
+export function isSharedCollection(collection?: string): boolean {
+  if (!collection) return false;
+  return SHARED_COLLECTIONS.has(collection);
+}
+
 export const StorageService = {
+  installLocalStorageSyncWatcher: (): void => {
+    if (watcherInstalled || typeof window === 'undefined') return;
+    watcherInstalled = true;
+
+    const originalSetItem = window.localStorage.setItem.bind(window.localStorage);
+    window.localStorage.setItem = (key: string, value: string) => {
+      originalSetItem(key, value);
+      if (isSilentRemoteWrite) return;
+
+      if (
+        key.startsWith('tocm_') &&
+        key !== 'tocm_current_user' &&
+        key !== 'tocm_data_version'
+      ) {
+        window.dispatchEvent(
+          new CustomEvent('thp_storage_changed', {
+            detail: { collection: key, scope: 'shared' },
+          }),
+        );
+      }
+    };
+  },
   getKey: (collection: string) => `thp_${collection}`,
 
   getAll: <T>(collection: string): T[] => {
@@ -379,6 +426,106 @@ export const StorageService = {
         console.error('[StorageService] Rollback also failed:', rollbackError);
       }
       return false;
+    }
+  },
+
+  getSharedPayload: (): Partial<BackupPayload> => {
+    const full = StorageService.getCurrentBackupPayload();
+    return {
+      docs: full.docs,
+      ppct: full.ppct,
+      department: full.department,
+      members: full.members,
+      assignments: full.assignments,
+      departmentTasks: full.departmentTasks,
+      announcements: full.announcements,
+      timetable: full.timetable,
+      departmentSettings: full.departmentSettings,
+      curriculumPpct: full.curriculumPpct,
+      lessonPlans: full.lessonPlans,
+      evaluations: full.evaluations,
+      kpiRecords: full.kpiRecords,
+      departmentDocuments: full.departmentDocuments,
+    };
+  },
+
+  getPersonalPayload: (): Partial<BackupPayload> => {
+    const full = StorageService.getCurrentBackupPayload();
+    return {
+      tasks: full.tasks,
+      prompts: full.prompts,
+      journals: full.journals,
+      students: full.students,
+      darkMode: full.darkMode,
+    };
+  },
+
+  applyRemotePayload: (payload: Partial<BackupPayload>): boolean => {
+    isSilentRemoteWrite = true;
+    try {
+      if (payload.tasks !== undefined) {
+        window.localStorage.setItem(StorageService.getKey('tasks'), JSON.stringify(payload.tasks));
+      }
+      if (payload.prompts !== undefined) {
+        window.localStorage.setItem(StorageService.getKey('prompts'), JSON.stringify(payload.prompts));
+      }
+      if (payload.docs !== undefined) {
+        window.localStorage.setItem(StorageService.getKey('docs'), JSON.stringify(payload.docs));
+      }
+      if (payload.journals !== undefined) {
+        window.localStorage.setItem(StorageService.getKey('journals'), JSON.stringify(payload.journals));
+      }
+      if (payload.students !== undefined) {
+        window.localStorage.setItem(StorageService.getKey('students'), JSON.stringify(payload.students));
+      }
+      if (payload.ppct !== undefined) {
+        window.localStorage.setItem(StorageService.getKey('ppct'), JSON.stringify(payload.ppct));
+      }
+      if (payload.department !== undefined) {
+        window.localStorage.setItem(StorageService.getKey('department'), JSON.stringify(payload.department));
+      }
+      if (payload.members !== undefined) {
+        window.localStorage.setItem('tocm_members', JSON.stringify(payload.members));
+      }
+      if (payload.assignments !== undefined) {
+        window.localStorage.setItem('tocm_teaching_assignments', JSON.stringify(payload.assignments));
+      }
+      if (payload.departmentTasks !== undefined) {
+        window.localStorage.setItem('tocm_department_tasks', JSON.stringify(payload.departmentTasks));
+      }
+      if (payload.announcements !== undefined) {
+        window.localStorage.setItem('tocm_announcements', JSON.stringify(payload.announcements));
+      }
+      if (payload.timetable !== undefined) {
+        window.localStorage.setItem('tocm_timetable_slots', JSON.stringify(payload.timetable));
+      }
+      if (payload.departmentSettings !== undefined) {
+        window.localStorage.setItem('tocm_department_settings', JSON.stringify(payload.departmentSettings));
+      }
+      if (payload.curriculumPpct !== undefined) {
+        window.localStorage.setItem('tocm_curriculum_ppct', JSON.stringify(payload.curriculumPpct));
+      }
+      if (payload.lessonPlans !== undefined) {
+        window.localStorage.setItem('tocm_lesson_plans_5512', JSON.stringify(payload.lessonPlans));
+      }
+      if (payload.evaluations !== undefined) {
+        window.localStorage.setItem('tocm_evaluations_5555', JSON.stringify(payload.evaluations));
+      }
+      if (payload.kpiRecords !== undefined) {
+        window.localStorage.setItem('tocm_kpi_records', JSON.stringify(payload.kpiRecords));
+      }
+      if (payload.departmentDocuments !== undefined) {
+        window.localStorage.setItem('tocm_department_documents', JSON.stringify(payload.departmentDocuments));
+      }
+      if (payload.darkMode !== undefined) {
+        window.localStorage.setItem('thp_darkMode', String(payload.darkMode));
+      }
+      return true;
+    } catch (error) {
+      console.error('[StorageService] applyRemotePayload failed:', error);
+      return false;
+    } finally {
+      isSilentRemoteWrite = false;
     }
   },
 };
