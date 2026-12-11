@@ -32,6 +32,7 @@ import {
  */
 export const DEFAULT_LEADER_EMAILS: string[] = [
   'truongthinh792026@gmail.com',
+  'buithiyennhi9481@gmail.com',
 ];
 
 export const DEFAULT_FIREBASE_CONFIG = {
