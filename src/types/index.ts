@@ -251,11 +251,24 @@ export type DepartmentRecord =
   | DepartmentEquipmentRecord;
 
 // Firebase Auth & Cloud Firestore Sync Types
+export type UserRole = 'leader' | 'member';
+
+export interface AllowedUserRecord {
+  email: string;
+  role: UserRole;
+  active: boolean;
+  displayName?: string;
+  addedBy?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface FirebaseUserProfile {
   uid: string;
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
+  role?: UserRole;
 }
 
 export interface FirebaseAuthSyncState {
@@ -265,6 +278,10 @@ export interface FirebaseAuthSyncState {
   isSyncing: boolean;
   lastSyncedAt: string | null;
   syncError: string | null;
+  role: UserRole | null;
+  isLeader: boolean;
+  accessDeniedEmail: string | null;
+  clearAccessDenied: () => void;
   loginWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
   registerWithEmail: (email: string, pass: string, name?: string) => Promise<void>;

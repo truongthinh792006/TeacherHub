@@ -16,9 +16,23 @@ import {
   doc,
   setDoc,
   getDoc,
+  getDocs,
+  deleteDoc,
+  collection,
+  query,
+  orderBy,
   onSnapshot,
   serverTimestamp,
 } from 'firebase/firestore';
+
+/**
+ * Danh sách Gmail Tổ trưởng mặc định (Super Admin).
+ * Những email này luôn có quyền 'leader' và có thể thêm/xóa tổ viên ngay trong app.
+ * Lưu ý: Cập nhật đúng Gmail tổ trưởng của bạn tại đây (viết thường).
+ */
+export const DEFAULT_LEADER_EMAILS: string[] = [
+  'truongthinh792026@gmail.com',
+];
 
 export const DEFAULT_FIREBASE_CONFIG = {
   apiKey: "AIzaSyAo96avAlCIfyYrti_pieUGMCeHZfBNhTs",
@@ -88,6 +102,11 @@ export {
   doc,
   setDoc,
   getDoc,
+  getDocs,
+  deleteDoc,
+  collection,
+  query,
+  orderBy,
   onSnapshot,
   serverTimestamp,
 };

@@ -2,6 +2,7 @@ import {
   auth,
   db,
   googleProvider,
+  DEFAULT_LEADER_EMAILS,
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -11,10 +12,13 @@ import {
   doc,
   setDoc,
   getDoc,
+  getDocs,
+  deleteDoc,
+  collection,
   serverTimestamp,
   User,
 } from './firebase';
-import { BackupData, BackupPayload } from '../types';
+import { AllowedUserRecord, BackupData, UserRole } from '../types';
 import { StorageService } from './storage.service';
 import { validateBackupData } from './backup.validator';
 
@@ -186,5 +190,121 @@ export const FirebaseService = {
         message: 'Đã sao lưu toàn bộ dữ liệu mới nhất lên Cloud Firestore!',
       };
     }
+  },
+
+  // Whitelist & Role Access Control
+  isDefaultLeader: (email?: string | null): boolean => {
+    if (!email) return false;
+    const normalized = email.trim().toLowerCase();
+    return DEFAULT_LEADER_EMAILS.some((e) => e.trim().toLowerCase() === normalized);
+  },
+
+  checkUserAccess: async (
+    user: User,
+  ): Promise<{ allowed: boolean; role: UserRole | null }> => {
+    if (!user.email) return { allowed: false, role: null };
+    const email = user.email.trim().toLowerCase();
+
+    if (FirebaseService.isDefaultLeader(email)) {
+      // Best-effort sync default leader record to allowed_users so it appears in member list
+      try {
+        const ref = doc(db, 'allowed_users', email);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          const now = Date.now();
+          await setDoc(ref, {
+            email,
+            role: 'leader',
+            active: true,
+            displayName: user.displayName || 'Tổ trưởng',
+            addedBy: 'system',
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      } catch {
+        // Ignore if Firestore rules block or offline; default leader always retains access
+      }
+      return { allowed: true, role: 'leader' };
+    }
+
+    const ref = doc(db, 'allowed_users', email);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      return { allowed: false, role: null };
+    }
+
+    const data = snap.data();
+    if (data.active === false) {
+      return { allowed: false, role: null };
+    }
+
+    return {
+      allowed: true,
+      role: data.role === 'leader' ? 'leader' : 'member',
+    };
+  },
+
+  listAllowedUsers: async (): Promise<AllowedUserRecord[]> => {
+    const snap = await getDocs(collection(db, 'allowed_users'));
+    const list: AllowedUserRecord[] = [];
+    snap.forEach((docSnap) => {
+      const d = docSnap.data();
+      const email = (typeof d.email === 'string' ? d.email : docSnap.id).trim().toLowerCase();
+      list.push({
+        email,
+        role: d.role === 'leader' ? 'leader' : 'member',
+        active: d.active !== false,
+        displayName: typeof d.displayName === 'string' ? d.displayName : undefined,
+        addedBy: typeof d.addedBy === 'string' ? d.addedBy : undefined,
+        createdAt: typeof d.createdAt === 'number' ? d.createdAt : 0,
+        updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : 0,
+      });
+    });
+    return list.sort((a, b) => {
+      if (a.role !== b.role) return a.role === 'leader' ? -1 : 1;
+      return b.createdAt - a.createdAt;
+    });
+  },
+
+  upsertAllowedUser: async (params: {
+    email: string;
+    role: UserRole;
+    active: boolean;
+    displayName?: string;
+    addedBy?: string;
+  }): Promise<void> => {
+    const email = params.email.trim().toLowerCase();
+    if (!email || !email.includes('@')) {
+      throw new Error('Địa chỉ email không hợp lệ.');
+    }
+
+    const now = Date.now();
+    const ref = doc(db, 'allowed_users', email);
+    const existing = await getDoc(ref);
+
+    await setDoc(
+      ref,
+      {
+        email,
+        role: FirebaseService.isDefaultLeader(email) ? 'leader' : params.role,
+        active: FirebaseService.isDefaultLeader(email) ? true : params.active,
+        ...(params.displayName !== undefined ? { displayName: params.displayName } : {}),
+        ...(params.addedBy ? { addedBy: params.addedBy } : {}),
+        createdAt: existing.exists() && typeof existing.data().createdAt === 'number'
+          ? existing.data().createdAt
+          : now,
+        updatedAt: now,
+      },
+      { merge: true },
+    );
+  },
+
+  removeAllowedUser: async (email: string): Promise<void> => {
+    const normalized = email.trim().toLowerCase();
+    if (FirebaseService.isDefaultLeader(normalized)) {
+      throw new Error('Không thể xóa Gmail Tổ trưởng mặc định.');
+    }
+    await deleteDoc(doc(db, 'allowed_users', normalized));
   },
 };

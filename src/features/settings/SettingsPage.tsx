@@ -34,6 +34,7 @@ import {
   resetStoredFirebaseConfig,
   DEFAULT_FIREBASE_CONFIG,
 } from '../../lib/firebase';
+import { MemberAccessManager } from './MemberAccessManager';
 
 export function SettingsPage() {
   const {
@@ -484,6 +485,9 @@ export function SettingsPage() {
             </div>
           </form>
         </div>
+
+        {/* Quản lý Gmail Tổ viên (chỉ hiển thị cho Tổ trưởng) */}
+        <MemberAccessManager />
 
         {/* 3. Sao lưu dữ liệu Cục bộ (Local JSON & Safety Snapshot) */}
         <div className="pb-6 border-b border-slate-200 dark:border-slate-700">

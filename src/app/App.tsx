@@ -42,9 +42,8 @@ import {
 import { GlobalSearch } from '../components/ui/GlobalSearch';
 import { AppModal } from '../components/ui/AppModal';
 import { AuthModal } from '../components/auth/AuthModal';
-import { DepartmentLoginPage } from '../components/auth/DepartmentLoginPage';
 import { InstallPWAButton } from '../components/pwa/InstallPWAButton';
-
+import { AuthGate } from '../components/auth/AuthGate';
 import {
   AppContextType,
   DepartmentRecord,
@@ -328,16 +327,30 @@ export default function App() {
     showAlert,
   });
 
-  const isLeader = currentUser?.role === 'to_truong';
-  const isDeputy = currentUser?.role === 'to_pho';
+  const effectiveUser: Member = currentUser || {
+    id: firebaseAuth.user?.uid || 'cloud-user',
+    name: firebaseAuth.user?.displayName || firebaseAuth.user?.email || 'Giáo viên',
+    email: firebaseAuth.user?.email || '',
+    role: firebaseAuth.isLeader ? 'to_truong' : 'giao_vien',
+    subject: 'Tin học',
+    phone: '',
+    canApproveDocuments: firebaseAuth.isLeader,
+    isActive: true,
+    joinedDate: new Date().toISOString().slice(0, 10),
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+
+  const isLeader = firebaseAuth.isLeader || effectiveUser.role === 'to_truong';
+  const isDeputy = effectiveUser.role === 'to_pho';
   const canManage = isLeader || isDeputy;
-  const canApprove = isLeader || isDeputy || Boolean(currentUser?.canApproveDocuments);
+  const canApprove = isLeader || isDeputy || Boolean(effectiveUser.canApproveDocuments);
 
   const openAuthModal = () => setAuthModalOpen(true);
   const toggleDarkMode = () => setDarkMode((prev) => !prev);
 
   const contextValue: AppContextType = {
-    currentUser,
+    currentUser: effectiveUser,
     isLeader,
     isDeputy,
     canManage,
@@ -493,28 +506,21 @@ export default function App() {
     }
   }, [firebaseAuth]);
 
-  // If not logged in, show Department Login Cover Page
-  if (!currentUser) {
-    return (
-      <div className={darkMode ? 'dark' : ''}>
-        <DepartmentLoginPage
-          onLoginSuccess={(member) => {
-            setCurrentUser(member);
-          }}
-        />
-      </div>
-    );
-  }
-
   const userRoleTitle =
-    currentUser.role === 'to_truong'
+    firebaseAuth.isLeader || effectiveUser.role === 'to_truong'
       ? 'Tổ trưởng'
-      : currentUser.role === 'to_pho'
+      : effectiveUser.role === 'to_pho'
       ? 'Tổ phó'
       : 'Giáo viên';
 
   return (
     <AppProvider value={contextValue}>
+      {firebaseAuth.isLoading || !firebaseAuth.isAuthenticated ? (
+        <>
+          <AuthGate />
+          <AppModal modalConfig={modalConfig} closeModal={closeModal} />
+        </>
+      ) : (
       <div
         className={`min-h-[100dvh] flex flex-col font-sans transition-colors duration-200 ${
           darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'
@@ -621,14 +627,14 @@ export default function App() {
                 >
                   <div className="text-right hidden sm:block leading-tight">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
-                      {currentUser.name}
+                      {effectiveUser.name}
                     </span>
                     <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 block">
                       {userRoleTitle}
                     </span>
                   </div>
                   <div className="w-7 h-7 rounded-full bg-[#0f1e36] text-amber-400 border border-amber-400/40 flex items-center justify-center font-black text-xs shadow-sm">
-                    {currentUser.name.charAt(0)}
+                    {effectiveUser.name.charAt(0)}
                   </div>
                 </button>
               </div>
@@ -658,6 +664,7 @@ export default function App() {
           onClose={() => setChangePasswordModalOpen(false)}
         />
       </div>
+      )}
     </AppProvider>
   );
 }

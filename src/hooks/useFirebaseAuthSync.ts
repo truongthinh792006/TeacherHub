@@ -10,6 +10,7 @@ import {
 import {
   FirebaseAuthSyncState,
   FirebaseUserProfile,
+  UserRole,
 } from '../types';
 import { FirebaseService } from '../lib/firebase.service';
 import { formatFirebaseError } from '../lib/firebaseErrors';
@@ -31,6 +32,8 @@ export function useFirebaseAuthSync({
     FirebaseService.getLastSyncedAt(),
   );
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [role, setRole] = useState<UserRole | null>(null);
+  const [accessDeniedEmail, setAccessDeniedEmail] = useState<string | null>(null);
 
   const lastSyncedAtRef = useRef<string | null>(lastSyncedAt);
   useEffect(() => {
@@ -39,26 +42,74 @@ export function useFirebaseAuthSync({
 
   const isInitialSnapshotRef = useRef(true);
 
+  const clearAccessDenied = useCallback(() => {
+    setAccessDeniedEmail(null);
+  }, []);
+
   // Map Firebase User to Serialized Profile
-  const mapUserProfile = (u: User | null): FirebaseUserProfile | null => {
+  const mapUserProfile = (
+    u: User | null,
+    userRole?: UserRole | null,
+  ): FirebaseUserProfile | null => {
     if (!u) return null;
     return {
       uid: u.uid,
       email: u.email,
       displayName: u.displayName || u.email?.split('@')[0] || 'Giáo viên',
       photoURL: u.photoURL,
+      ...(userRole ? { role: userRole } : {}),
     };
   };
 
-  // Auth State Listener
+  // Auth State Listener with Whitelist Enforcement
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
-      setUserProfile(mapUserProfile(user));
-      setIsLoading(false);
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
+
+      if (!user) {
+        setCurrentUser(null);
+        setUserProfile(null);
+        setRole(null);
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const access = await FirebaseService.checkUserAccess(user);
+        if (!active) return;
+
+        if (!access.allowed || !access.role) {
+          const denied = user.email || 'Tài khoản này';
+          await FirebaseService.logout();
+          if (!active) return;
+          setCurrentUser(null);
+          setUserProfile(null);
+          setRole(null);
+          setAccessDeniedEmail(denied);
+          setIsLoading(false);
+          return;
+        }
+
+        setAccessDeniedEmail(null);
+        setRole(access.role);
+        setCurrentUser(user);
+        setUserProfile(mapUserProfile(user, access.role));
+        setIsLoading(false);
+      } catch (err) {
+        console.error('[Access Check Error]', err);
+        if (!active) return;
+        setCurrentUser(null);
+        setUserProfile(null);
+        setRole(null);
+        setIsLoading(false);
+      }
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   // Realtime Firestore Listener when logged in
@@ -155,9 +206,23 @@ export function useFirebaseAuthSync({
     try {
       setIsSyncing(true);
       setSyncError(null);
+      setAccessDeniedEmail(null);
       const user = await FirebaseService.loginWithGoogle();
+      const access = await FirebaseService.checkUserAccess(user);
+
+      if (!access.allowed || !access.role) {
+        const denied = user.email || 'Email này';
+        await FirebaseService.logout();
+        setCurrentUser(null);
+        setUserProfile(null);
+        setRole(null);
+        setAccessDeniedEmail(denied);
+        return;
+      }
+
+      setRole(access.role);
       setCurrentUser(user);
-      setUserProfile(mapUserProfile(user));
+      setUserProfile(mapUserProfile(user, access.role));
 
       // Auto Smart Sync on login
       try {
@@ -195,9 +260,23 @@ export function useFirebaseAuthSync({
       try {
         setIsSyncing(true);
         setSyncError(null);
+        setAccessDeniedEmail(null);
         const user = await FirebaseService.loginWithEmail(email, pass);
+        const access = await FirebaseService.checkUserAccess(user);
+
+        if (!access.allowed || !access.role) {
+          const denied = user.email || email;
+          await FirebaseService.logout();
+          setCurrentUser(null);
+          setUserProfile(null);
+          setRole(null);
+          setAccessDeniedEmail(denied);
+          return;
+        }
+
+        setRole(access.role);
         setCurrentUser(user);
-        setUserProfile(mapUserProfile(user));
+        setUserProfile(mapUserProfile(user, access.role));
 
         try {
           const result = await FirebaseService.smartSync(user);
@@ -236,9 +315,23 @@ export function useFirebaseAuthSync({
       try {
         setIsSyncing(true);
         setSyncError(null);
+        setAccessDeniedEmail(null);
         const user = await FirebaseService.registerWithEmail(email, pass, name);
+        const access = await FirebaseService.checkUserAccess(user);
+
+        if (!access.allowed || !access.role) {
+          const denied = user.email || email;
+          await FirebaseService.logout();
+          setCurrentUser(null);
+          setUserProfile(null);
+          setRole(null);
+          setAccessDeniedEmail(denied);
+          return;
+        }
+
+        setRole(access.role);
         setCurrentUser(user);
-        setUserProfile(mapUserProfile(user));
+        setUserProfile(mapUserProfile(user, access.role));
 
         // Initial upload of existing local data to new account
         try {
@@ -385,6 +478,10 @@ export function useFirebaseAuthSync({
     isSyncing,
     lastSyncedAt,
     syncError,
+    role,
+    isLeader: role === 'leader',
+    accessDeniedEmail,
+    clearAccessDenied,
     loginWithGoogle,
     loginWithEmail,
     registerWithEmail,
