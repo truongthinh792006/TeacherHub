@@ -271,6 +271,15 @@ export interface FirebaseUserProfile {
   role?: UserRole;
 }
 
+export interface SyncNotification {
+  id: string;
+  title: string;
+  message: string;
+  updater?: string;
+  timestamp: number;
+  read: boolean;
+}
+
 export interface FirebaseAuthSyncState {
   user: FirebaseUserProfile | null;
   isAuthenticated: boolean;
@@ -282,6 +291,9 @@ export interface FirebaseAuthSyncState {
   isLeader: boolean;
   accessDeniedEmail: string | null;
   clearAccessDenied: () => void;
+  notifications: SyncNotification[];
+  markNotificationsRead: () => void;
+  clearNotifications: () => void;
   loginWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
   registerWithEmail: (email: string, pass: string, name?: string) => Promise<void>;

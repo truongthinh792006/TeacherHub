@@ -6,6 +6,7 @@ import {
   RefreshCw,
   Sun,
   Moon,
+  Bell,
 } from 'lucide-react';
 import { AppProvider } from './AppContext';
 import { useStorageController } from '../hooks/useStorageController';
@@ -282,6 +283,7 @@ export default function App() {
   const [globalSearchOpen, setGlobalSearchOpen] = useState<boolean>(false);
   const [globalFocus, setGlobalFocus] = useState<GlobalFocus | null>(null);
   const [syncRevision, setSyncRevision] = useState<number>(0);
+  const [notifOpen, setNotifOpen] = useState<boolean>(false);
 
   // Utility modals state
   const [guideModalOpen, setGuideModalOpen] = useState<boolean>(false);
@@ -644,6 +646,71 @@ export default function App() {
                 >
                   {darkMode ? <Sun size={15} /> : <Moon size={15} />}
                 </button>
+
+                {/* In-app Notification Bell (next to profile) */}
+                <div className="relative">
+                  <button
+                    onClick={() => {
+                      const next = !notifOpen;
+                      setNotifOpen(next);
+                      if (next && firebaseAuth.notifications.some((n) => !n.read)) {
+                        firebaseAuth.markNotificationsRead();
+                      }
+                    }}
+                    className="relative p-2 rounded-full bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300 transition-colors"
+                    title="Thông báo cập nhật từ Tổ chuyên môn"
+                  >
+                    <Bell size={15} />
+                    {firebaseAuth.notifications.some((n) => !n.read) && (
+                      <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-950 animate-pulse" />
+                    )}
+                  </button>
+
+                  {notifOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-40"
+                        onClick={() => setNotifOpen(false)}
+                      />
+                      <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                        <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                          <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                            Cập nhật từ Tổ chuyên môn
+                          </span>
+                          {firebaseAuth.notifications.length > 0 && (
+                            <button
+                              onClick={() => firebaseAuth.clearNotifications()}
+                              className="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition-colors"
+                            >
+                              Xóa tất cả
+                            </button>
+                          )}
+                        </div>
+                        <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                          {firebaseAuth.notifications.length === 0 ? (
+                            <div className="px-4 py-6 text-center text-xs text-slate-400">
+                              Chưa có cập nhật mới từ thành viên khác.
+                            </div>
+                          ) : (
+                            firebaseAuth.notifications.map((n) => (
+                              <div key={n.id} className="px-3.5 py-2.5 space-y-0.5 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                                <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                                  {n.message}
+                                </p>
+                                <p className="text-[10px] text-slate-400">
+                                  {new Date(n.timestamp).toLocaleTimeString('vi-VN', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </p>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
 
                 {/* User avatar / profile button */}
                 <button

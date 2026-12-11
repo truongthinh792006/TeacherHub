@@ -10,6 +10,7 @@ import {
 import {
   FirebaseAuthSyncState,
   FirebaseUserProfile,
+  SyncNotification,
   UserRole,
 } from '../types';
 import { FirebaseService } from '../lib/firebase.service';
@@ -35,6 +36,15 @@ export function useFirebaseAuthSync({
   const [syncError, setSyncError] = useState<string | null>(null);
   const [role, setRole] = useState<UserRole | null>(null);
   const [accessDeniedEmail, setAccessDeniedEmail] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<SyncNotification[]>([]);
+
+  const markNotificationsRead = useCallback(() => {
+    setNotifications((prev) => prev.map((n) => (n.read ? n : { ...n, read: true })));
+  }, []);
+
+  const clearNotifications = useCallback(() => {
+    setNotifications([]);
+  }, []);
 
   const lastSyncedAtRef = useRef<string | null>(lastSyncedAt);
   useEffect(() => {
@@ -217,12 +227,17 @@ export function useFirebaseAuthSync({
               if (!ok) return;
               setLastSyncedAt(new Date(Math.max(Date.now(), remoteTime)).toISOString());
               if (onDataRestoredRef.current) onDataRestoredRef.current();
-              if (showAlertRef.current) {
-                showAlertRef.current(
-                  'Cập nhật Tổ chuyên môn',
-                  `Dữ liệu chung của Tổ vừa được tự động cập nhật từ ${updater}!`,
-                );
-              }
+              setNotifications((prev) => [
+                {
+                  id: `sync-${remoteTime}-${Math.random().toString(36).slice(2, 6)}`,
+                  title: 'Cập nhật Tổ chuyên môn',
+                  message: `${updater} vừa cập nhật dữ liệu chung của Tổ.`,
+                  updater,
+                  timestamp: Date.now(),
+                  read: false,
+                },
+                ...prev.slice(0, 19),
+              ]);
             })
             .catch((err) => console.error('[Shared Realtime Sync Error]', err))
             .finally(() => {
@@ -577,6 +592,9 @@ export function useFirebaseAuthSync({
     isLeader: role === 'leader',
     accessDeniedEmail,
     clearAccessDenied,
+    notifications,
+    markNotificationsRead,
+    clearNotifications,
     loginWithGoogle,
     loginWithEmail,
     registerWithEmail,
