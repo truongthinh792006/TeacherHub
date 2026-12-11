@@ -25,8 +25,13 @@ export function OverviewPage({
   onOpenGuideModal,
   onOpenProfileModal,
 }: OverviewPageProps) {
-  const { setActiveTab } = useAppContext();
+  const { setActiveTab, currentUser } = useAppContext();
   const [showWelcomeBanner, setShowWelcomeBanner] = useState<boolean>(true);
+
+  const missingProfileFields: string[] = [];
+  if (!currentUser?.name?.trim()) missingProfileFields.push('họ tên');
+  if (!currentUser?.subject?.trim()) missingProfileFields.push('môn dạy');
+  if (!currentUser?.phone?.trim()) missingProfileFields.push('số điện thoại');
 
   const handleNav = (tabId: string) => {
     if (onNavigateTab) {
@@ -98,11 +103,12 @@ export function OverviewPage({
         )}
 
         {/* Banner 2: Hồ sơ chưa đầy đủ */}
+        {missingProfileFields.length > 0 && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all">
           <div className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300">
             <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse flex-shrink-0" />
             <span>
-              Hồ sơ của bạn chưa đầy đủ (chưa có môn dạy) — bổ sung để đồng nghiệp dễ nhận diện.
+              Hồ sơ của bạn chưa đầy đủ (chưa có {missingProfileFields.join(', ')}) — bổ sung để đồng nghiệp dễ nhận diện.
             </span>
           </div>
           <button
@@ -116,6 +122,7 @@ export function OverviewPage({
             <ArrowRight size={13} />
           </button>
         </div>
+        )}
       </div>
 
       {/* ----------------------------------------------------------------- */}
