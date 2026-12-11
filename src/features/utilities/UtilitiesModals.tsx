@@ -13,7 +13,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { StorageService } from '../../lib/storage.service';
-import { BackupData } from '../../types';
+import { BackupData, Member } from '../../types';
 import { getGeminiApiKey, setGeminiApiKey } from '../../lib/gemini.service';
 import { useAppContext } from '../../app/AppContext';
 
@@ -86,11 +86,19 @@ export function GuideModal({ isOpen, onClose }: { isOpen: boolean; onClose: () =
 // ---------------------------------------------------------------------------
 // 2. HỒ SƠ CỦA TÔI MODAL
 // ---------------------------------------------------------------------------
-export function ProfileModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+export function ProfileModal({
+  isOpen,
+  onClose,
+  onUpdateProfile,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onUpdateProfile?: (updated: Member) => void;
+}) {
   const { currentUser } = useAppContext();
-  const [name, setName] = useState(currentUser?.name || 'Bùi Thị Yến Nhi');
-  const [email, setEmail] = useState(currentUser?.email || 'yennhi@tochuyenmon.edu.vn');
-  const [phone, setPhone] = useState(currentUser?.phone || '0912 345 678');
+  const [name, setName] = useState(currentUser?.name || '');
+  const [email, setEmail] = useState(currentUser?.email || '');
+  const [phone, setPhone] = useState(currentUser?.phone || '');
   const [subject, setSubject] = useState(currentUser?.subject || 'Tin học');
   const [saved, setSaved] = useState(false);
 
@@ -105,13 +113,61 @@ export function ProfileModal({ isOpen, onClose }: { isOpen: boolean; onClose: ()
 
   if (!isOpen) return null;
 
+  const roleLabel =
+    currentUser?.role === 'to_truong'
+      ? 'Tổ trưởng'
+      : currentUser?.role === 'to_pho'
+      ? 'Tổ phó'
+      : 'Giáo viên';
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    const normalizedEmail = email.trim().toLowerCase();
+    const updatedMember: Member = {
+      id: currentUser?.id || `mem-${Date.now()}`,
+      name: name.trim(),
+      email: normalizedEmail,
+      phone: phone.trim(),
+      subject: subject.trim() || 'Tin học',
+      role: currentUser?.role || 'giao_vien',
+      canApproveDocuments: currentUser?.canApproveDocuments ?? false,
+      isActive: currentUser?.isActive ?? true,
+      joinedDate: currentUser?.joinedDate || new Date().toISOString().slice(0, 10),
+      createdAt: currentUser?.createdAt || Date.now(),
+      updatedAt: Date.now(),
+      ...(currentUser?.campus ? { campus: currentUser.campus } : {}),
+    };
+
+    try {
+      window.localStorage.setItem('tocm_current_user', JSON.stringify(updatedMember));
+
+      const rawMembers = window.localStorage.getItem('tocm_members');
+      const membersList: Member[] = rawMembers ? JSON.parse(rawMembers) : [];
+      const matchIdx = membersList.findIndex(
+        (m) =>
+          m.id === updatedMember.id ||
+          (normalizedEmail && m.email?.trim().toLowerCase() === normalizedEmail),
+      );
+      if (matchIdx >= 0) {
+        membersList[matchIdx] = {
+          ...membersList[matchIdx],
+          ...updatedMember,
+          id: membersList[matchIdx].id,
+        };
+      } else {
+        membersList.push(updatedMember);
+      }
+      window.localStorage.setItem('tocm_members', JSON.stringify(membersList));
+    } catch (err) {
+      console.error('[ProfileModal] Failed to save profile:', err);
+    }
+
+    onUpdateProfile?.(updatedMember);
     setSaved(true);
     setTimeout(() => {
       setSaved(false);
       onClose();
-    }, 1000);
+    }, 800);
   };
 
   return (
@@ -165,7 +221,7 @@ export function ProfileModal({ isOpen, onClose }: { isOpen: boolean; onClose: ()
               <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Chức vụ</label>
               <input
                 type="text"
-                value="Tổ trưởng"
+                value={roleLabel}
                 disabled
                 className="w-full bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium text-slate-500 cursor-not-allowed"
               />

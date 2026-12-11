@@ -329,7 +329,20 @@ export default function App() {
     showAlert,
   });
 
-  const effectiveUser: Member = currentUser || {
+  const matchedMember = (() => {
+    try {
+      const email = firebaseAuth.user?.email?.trim().toLowerCase();
+      if (!email) return null;
+      const raw = window.localStorage.getItem('tocm_members');
+      if (!raw) return null;
+      const list: Member[] = JSON.parse(raw);
+      return list.find((m) => m.email?.trim().toLowerCase() === email) || null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const effectiveUser: Member = currentUser || matchedMember || {
     id: firebaseAuth.user?.uid || 'cloud-user',
     name: firebaseAuth.user?.displayName || firebaseAuth.user?.email || 'Giáo viên',
     email: firebaseAuth.user?.email || '',
@@ -659,7 +672,11 @@ export default function App() {
 
         {/* Utility Modals */}
         <GuideModal isOpen={guideModalOpen} onClose={() => setGuideModalOpen(false)} />
-        <ProfileModal isOpen={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
+        <ProfileModal
+          isOpen={profileModalOpen}
+          onClose={() => setProfileModalOpen(false)}
+          onUpdateProfile={(updated) => setCurrentUser(updated)}
+        />
         <SettingsModal isOpen={settingsModalOpen} onClose={() => setSettingsModalOpen(false)} />
         <ChangePasswordModal
           isOpen={changePasswordModalOpen}
