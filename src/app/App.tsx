@@ -4,6 +4,8 @@ import {
   Search,
   Cloud,
   RefreshCw,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { AppProvider } from './AppContext';
 import { useStorageController } from '../hooks/useStorageController';
@@ -632,6 +634,15 @@ export default function App() {
                 >
                   <Search size={14} className="flex-shrink-0" />
                   <span className="hidden sm:inline font-medium">Tìm kiếm nhanh...</span>
+                </button>
+
+                {/* Light / Dark Mode Toggle */}
+                <button
+                  onClick={toggleDarkMode}
+                  className="p-2 rounded-full bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-600 dark:text-amber-400 transition-colors"
+                  title={darkMode ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+                >
+                  {darkMode ? <Sun size={15} /> : <Moon size={15} />}
                 </button>
 
                 {/* User avatar / profile button */}
