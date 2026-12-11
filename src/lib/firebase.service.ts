@@ -24,6 +24,11 @@ import { StorageService } from './storage.service';
 const CLOUD_SYNC_TIME_KEY = 'thp_firebase_last_synced';
 const SHARED_SYNC_TIME_KEY = 'thp_firebase_shared_last_synced';
 
+/** Loại bỏ toàn bộ field có giá trị undefined để tránh lỗi invalid-argument của Firestore setDoc. */
+function stripUndefined<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 // Unique session ID per browser tab session
 const SESSION_ID: string = (() => {
   try {
@@ -97,7 +102,7 @@ export const FirebaseService = {
   uploadPersonalToCloud: async (user: User): Promise<void> => {
     if (!user) throw new Error('Người dùng chưa đăng nhập.');
 
-    const personalPayload = StorageService.getPersonalPayload();
+    const personalPayload = stripUndefined(StorageService.getPersonalPayload());
     const docRef = doc(db, 'users', user.uid, 'data', 'main');
     const nowTime = Date.now();
     await setDoc(docRef, {
@@ -159,7 +164,7 @@ export const FirebaseService = {
   uploadSharedToCloud: async (user: User): Promise<void> => {
     if (!user) throw new Error('Người dùng chưa đăng nhập.');
 
-    const sharedPayload = StorageService.getSharedPayload();
+    const sharedPayload = stripUndefined(StorageService.getSharedPayload());
     const docRef = doc(db, 'departments', 'main', 'data', 'shared');
     const nowTime = Date.now();
     await setDoc(docRef, {
