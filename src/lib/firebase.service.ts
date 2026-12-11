@@ -156,7 +156,9 @@ export const FirebaseService = {
       throw new Error('Ghi dữ liệu cá nhân vào LocalStorage thất bại.');
     }
 
-    FirebaseService.setLastSyncedAt(new Date().toISOString());
+    const remoteTs = typeof cloudData?.updatedAtClient === 'number' ? cloudData.updatedAtClient : 0;
+    const syncedTs = Math.max(Date.now(), remoteTs);
+    FirebaseService.setLastSyncedAt(new Date(syncedTs).toISOString());
     return true;
   },
 
@@ -231,7 +233,9 @@ export const FirebaseService = {
       throw new Error('Ghi dữ liệu Tổ chuyên môn vào LocalStorage thất bại.');
     }
 
-    const nowIso = new Date().toISOString();
+    const remoteTs = typeof cloudData?.updatedAtClient === 'number' ? cloudData.updatedAtClient : 0;
+    const syncedTs = Math.max(Date.now(), remoteTs);
+    const nowIso = new Date(syncedTs).toISOString();
     FirebaseService.setSharedLastSyncedAt(nowIso);
     FirebaseService.setLastSyncedAt(nowIso);
     return true;

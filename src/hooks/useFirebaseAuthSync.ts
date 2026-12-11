@@ -43,6 +43,19 @@ export function useFirebaseAuthSync({
 
   const isInitialPersonalSnapshotRef = useRef(true);
   const isInitialSharedSnapshotRef = useRef(true);
+  const lastAppliedPersonalTsRef = useRef<number>(0);
+  const lastAppliedSharedTsRef = useRef<number>(0);
+  const isDownloadingSharedRef = useRef<boolean>(false);
+
+  const onDataRestoredRef = useRef(onDataRestored);
+  useEffect(() => {
+    onDataRestoredRef.current = onDataRestored;
+  }, [onDataRestored]);
+
+  const showAlertRef = useRef(showAlert);
+  useEffect(() => {
+    showAlertRef.current = showAlert;
+  }, [showAlert]);
 
   useEffect(() => {
     StorageService.installLocalStorageSyncWatcher();
@@ -143,19 +156,22 @@ export function useFirebaseAuthSync({
         }
 
         const remoteTime = data.updatedAtClient || 0;
+        if (remoteTime <= lastAppliedPersonalTsRef.current) return;
+
         const localSyncTime = lastSyncedAtRef.current
           ? new Date(lastSyncedAtRef.current).getTime()
           : 0;
 
         if (remoteTime > localSyncTime + 1000) {
+          lastAppliedPersonalTsRef.current = remoteTime;
           FirebaseService.downloadPersonalFromCloud(currentUser, {
             createSnapshot: true,
             snapshotReason: `Snapshot tự động trước khi đồng bộ cá nhân từ thiết bị khác lúc ${new Date().toLocaleString('vi-VN')}`,
           })
             .then((ok) => {
               if (!ok) return;
-              setLastSyncedAt(new Date().toISOString());
-              if (onDataRestored) onDataRestored();
+              setLastSyncedAt(new Date(Math.max(Date.now(), remoteTime)).toISOString());
+              if (onDataRestoredRef.current) onDataRestoredRef.current();
             })
             .catch((err) => console.error('[Personal Realtime Sync Error]', err));
         }
@@ -182,10 +198,16 @@ export function useFirebaseAuthSync({
         }
 
         const remoteTime = data.updatedAtClient || 0;
+        if (remoteTime <= lastAppliedSharedTsRef.current || isDownloadingSharedRef.current) {
+          return;
+        }
+
         const sharedIso = FirebaseService.getSharedLastSyncedAt();
         const localSharedTime = sharedIso ? new Date(sharedIso).getTime() : 0;
 
         if (remoteTime > localSharedTime + 1000) {
+          isDownloadingSharedRef.current = true;
+          lastAppliedSharedTsRef.current = remoteTime;
           const updater = data.userName || data.userEmail || 'thành viên khác';
           FirebaseService.downloadSharedFromCloud(currentUser, {
             createSnapshot: true,
@@ -193,16 +215,19 @@ export function useFirebaseAuthSync({
           })
             .then((ok) => {
               if (!ok) return;
-              setLastSyncedAt(new Date().toISOString());
-              if (onDataRestored) onDataRestored();
-              if (showAlert) {
-                showAlert(
+              setLastSyncedAt(new Date(Math.max(Date.now(), remoteTime)).toISOString());
+              if (onDataRestoredRef.current) onDataRestoredRef.current();
+              if (showAlertRef.current) {
+                showAlertRef.current(
                   'Cập nhật Tổ chuyên môn',
                   `Dữ liệu chung của Tổ vừa được tự động cập nhật từ ${updater}!`,
                 );
               }
             })
-            .catch((err) => console.error('[Shared Realtime Sync Error]', err));
+            .catch((err) => console.error('[Shared Realtime Sync Error]', err))
+            .finally(() => {
+              isDownloadingSharedRef.current = false;
+            });
         }
       },
       (error) => {
@@ -214,7 +239,7 @@ export function useFirebaseAuthSync({
       unsubPersonal();
       unsubShared();
     };
-  }, [currentUser, onDataRestored, showAlert]);
+  }, [currentUser]);
 
   // Realtime Cloud Auto-upload on local mutations (debounced 2.5s, scoped to personal vs shared)
   useEffect(() => {
