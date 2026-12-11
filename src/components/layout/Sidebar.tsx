@@ -14,7 +14,6 @@ import {
   HelpCircle,
   User,
   Settings,
-  KeyRound,
   LogOut,
   ChevronDown,
   ChevronUp,
@@ -430,21 +429,6 @@ export function Sidebar({
         >
           <Settings size={16} className="flex-shrink-0 text-slate-400" />
           <span className="truncate">Cài đặt</span>
-        </button>
-
-        <button
-          onClick={() => {
-            if (onOpenChangePassword) onOpenChangePassword();
-            else handleItemClick('doi-mat-khau');
-          }}
-          className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-xs transition-all duration-150 ${
-            activeTab === 'doi-mat-khau'
-              ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-          }`}
-        >
-          <KeyRound size={16} className="flex-shrink-0 text-slate-400" />
-          <span className="truncate">Đổi mật khẩu</span>
         </button>
 
         {onLogout && (

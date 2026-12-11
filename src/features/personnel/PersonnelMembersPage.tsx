@@ -12,11 +12,11 @@ import {
   Mail,
   MapPin,
   CheckCircle,
-  KeyRound,
 } from 'lucide-react';
 import { Member, Role } from '../../types';
 import { initialMembers } from '../../lib/mockData';
 import { useAppContext } from '../../app/AppContext';
+import { FirebaseService } from '../../lib/firebase.service';
 
 const STORAGE_KEY_MEMBERS = 'tocm_members';
 
@@ -25,7 +25,7 @@ export interface PersonnelMembersPageProps {
 }
 
 export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersPageProps) {
-  const { isLeader, currentUser } = useAppContext();
+  const { isLeader, currentUser, firebaseAuth, showAlert } = useAppContext();
   const [members, setMembers] = useState<Member[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_MEMBERS);
@@ -40,14 +40,13 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
 
   // Form states
   const [formName, setFormName] = useState<string>('');
-  const [formUsername, setFormUsername] = useState<string>('');
-  const [formPassword, setFormPassword] = useState<string>('123');
   const [formEmail, setFormEmail] = useState<string>('');
   const [formPhone, setFormPhone] = useState<string>('');
   const [formRole, setFormRole] = useState<Role>('giao_vien');
   const [formSubject, setFormSubject] = useState<string>('Tin học');
   const [formCampus, setFormCampus] = useState<string>('Điểm chính');
   const [formCanApprove, setFormCanApprove] = useState<boolean>(false);
+  const [formGrantAccess, setFormGrantAccess] = useState<boolean>(true);
 
   useEffect(() => {
     try {
@@ -60,34 +59,37 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
   const openAddModal = () => {
     setEditingMemberId(null);
     setFormName('');
-    setFormUsername('');
-    setFormPassword('123');
     setFormEmail('');
     setFormPhone('');
     setFormRole('giao_vien');
     setFormSubject('Tin học');
     setFormCampus('Điểm chính');
     setFormCanApprove(false);
+    setFormGrantAccess(true);
     setIsModalOpen(true);
   };
 
   const openEditModal = (member: Member) => {
     setEditingMemberId(member.id);
     setFormName(member.name);
-    setFormUsername(member.username || '');
-    setFormPassword(member.password || '123');
     setFormEmail(member.email);
     setFormPhone(member.phone);
     setFormRole(member.role);
     setFormSubject(member.subject);
     setFormCampus(member.campus || 'Điểm chính');
     setFormCanApprove(member.canApproveDocuments);
+    setFormGrantAccess(true);
     setIsModalOpen(true);
   };
 
-  const handleSaveMember = (e: React.FormEvent) => {
+  const handleSaveMember = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim()) return;
+
+    const normalizedEmail = formEmail.trim().toLowerCase();
+    const editingTarget = editingMemberId
+      ? members.find((m) => m.id === editingMemberId)
+      : undefined;
 
     if (editingMemberId) {
       setMembers((prev) =>
@@ -96,9 +98,7 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
             ? {
                 ...m,
                 name: formName.trim(),
-                username: formUsername.trim() || m.username,
-                password: formPassword.trim() || m.password || '123',
-                email: formEmail.trim(),
+                email: normalizedEmail,
                 phone: formPhone.trim(),
                 role: formRole,
                 subject: formSubject,
@@ -110,21 +110,10 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
         ),
       );
     } else {
-      const generatedUsername =
-        formUsername.trim() ||
-        formName
-          .trim()
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/[^a-z0-9]/g, '');
-
       const newMember: Member = {
         id: 'mem-' + Date.now(),
         name: formName.trim(),
-        username: generatedUsername,
-        password: formPassword.trim() || '123',
-        email: formEmail.trim() || `${generatedUsername}@tochuyenmon.edu.vn`,
+        email: normalizedEmail,
         phone: formPhone.trim(),
         role: formRole,
         subject: formSubject,
@@ -137,6 +126,22 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
       };
       setMembers((prev) => [...prev, newMember]);
     }
+
+    if (isLeader && formGrantAccess && normalizedEmail.includes('@')) {
+      try {
+        await FirebaseService.upsertAllowedUser({
+          email: normalizedEmail,
+          role: formRole === 'to_truong' ? 'leader' : 'member',
+          active: editingTarget ? editingTarget.isActive : true,
+          displayName: formName.trim(),
+          addedBy: firebaseAuth.user?.email || 'leader',
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Không thể tự động cấp quyền Gmail.';
+        showAlert('Lưu ý cấp quyền', msg);
+      }
+    }
+
     setIsModalOpen(false);
   };
 
@@ -148,12 +153,28 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
     );
   };
 
-  const handleToggleActive = (id: string) => {
+  const handleToggleActive = async (id: string) => {
+    const target = members.find((m) => m.id === id);
+    const nextActive = target ? !target.isActive : true;
+
     setMembers((prev) =>
       prev.map((m) =>
-        m.id === id ? { ...m, isActive: !m.isActive, updatedAt: Date.now() } : m,
+        m.id === id ? { ...m, isActive: nextActive, updatedAt: Date.now() } : m,
       ),
     );
+
+    if (isLeader && target?.email && target.email.includes('@')) {
+      try {
+        await FirebaseService.upsertAllowedUser({
+          email: target.email,
+          role: target.role === 'to_truong' ? 'leader' : 'member',
+          active: nextActive,
+          displayName: target.name,
+        });
+      } catch {
+        // Ignore if offline or not yet in whitelist
+      }
+    }
   };
 
   const handleExportCsv = () => {
@@ -311,17 +332,12 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
 
                   <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
                     <span>Thành viên • {member.subject} {member.campus ? `• ${member.campus}` : ''}</span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-200/50">
-                      <KeyRound size={11} />
-                      <span>
-                        TK: <strong>{member.username || member.email}</strong>
-                        {isLeader || isMe ? (
-                          <> | MK: <strong>{member.password || '123'}</strong></>
-                        ) : (
-                          <> | MK: <strong>••••••</strong></>
-                        )}
+                    {member.email && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded-md border border-indigo-200/50 dark:border-indigo-800/40">
+                        <Mail size={11} />
+                        <span>{member.email}</span>
                       </span>
-                    </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -402,35 +418,18 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
                 />
               </div>
 
-              {/* Account Credentials Group */}
-              <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40">
-                <div>
-                  <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                    <KeyRound size={12} className="text-amber-500" /> Tên đăng nhập *
-                  </label>
-                  <input
-                    type="text"
-                    value={formUsername}
-                    onChange={(e) => setFormUsername(e.target.value)}
-                    placeholder="VD: kieuoanh, thuygiang"
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono text-slate-800 dark:text-slate-200"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
-                    Mật khẩu *
-                  </label>
-                  <input
-                    type="text"
-                    value={formPassword}
-                    onChange={(e) => setFormPassword(e.target.value)}
-                    placeholder="Mặc định: 123"
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono text-slate-800 dark:text-slate-200"
-                    required
-                  />
-                </div>
+              <div>
+                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                  Gmail đăng nhập TeacherHub *
+                </label>
+                <input
+                  type="email"
+                  value={formEmail}
+                  onChange={(e) => setFormEmail(e.target.value)}
+                  placeholder="giaovien@gmail.com"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 font-medium"
+                  required
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -491,18 +490,19 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
                 </div>
               </div>
 
-              <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
-                  Địa chỉ Email
+              {isLeader && (
+                <label className="flex items-center gap-2 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={formGrantAccess}
+                    onChange={(e) => setFormGrantAccess(e.target.checked)}
+                    className="w-4 h-4 rounded text-indigo-600"
+                  />
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    Cho phép Gmail này đăng nhập vào TeacherHub
+                  </span>
                 </label>
-                <input
-                  type="email"
-                  value={formEmail}
-                  onChange={(e) => setFormEmail(e.target.value)}
-                  placeholder="giaovien@school.edu.vn"
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
-                />
-              </div>
+              )}
 
               {formRole !== 'to_truong' && (
                 <label className="flex items-center gap-2 cursor-pointer pt-1">
