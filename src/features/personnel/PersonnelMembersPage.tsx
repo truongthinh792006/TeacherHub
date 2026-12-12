@@ -204,7 +204,7 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
   const getRoleBadge = (role: Role) => {
     switch (role) {
       case 'to_truong':
-        return 'bg-[#0f1e36] text-white';
+        return 'bg-indigo-600 text-white';
       case 'to_pho':
         return 'bg-blue-900 text-white';
       case 'giao_vien':
@@ -257,7 +257,7 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
           {isLeader && (
             <button
               onClick={openAddModal}
-              className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
             >
               <Plus size={14} />
               <span>Thêm giáo viên</span>
@@ -520,7 +520,7 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
 
               <button
                 type="submit"
-                className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
               >
                 {editingMemberId ? 'Lưu thay đổi' : 'Thêm giáo viên'}
               </button>

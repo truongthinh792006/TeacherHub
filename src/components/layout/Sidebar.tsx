@@ -70,22 +70,32 @@ export function Sidebar({
   const isKpiActive = activeTab.startsWith('thi-dua');
   const isDocsActive = activeTab.startsWith('ho-so') || activeTab === 'docs';
 
+  const itemClass = (isActive: boolean) =>
+    isActive
+      ? 'bg-indigo-600 text-white font-semibold shadow-sm'
+      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white font-medium';
+
+  const groupClass = (isCollapsedActive: boolean) =>
+    isCollapsedActive
+      ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-semibold'
+      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white font-medium';
+
   return (
-    <aside className="w-64 h-full bg-[#0f1e36] text-slate-200 flex flex-col select-none border-r border-slate-800/80 shadow-2xl overflow-hidden font-sans">
+    <aside className="w-64 h-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 flex flex-col select-none border-r border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-2xl overflow-hidden font-sans transition-colors duration-200">
       {/* Brand Header */}
-      <div className="px-5 pt-6 pb-4 flex items-center justify-between">
+      <div className="px-5 pt-6 pb-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80">
         <div>
-          <h1 className="text-xl font-black text-white tracking-wider leading-none">
+          <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-wider leading-none">
             {departmentCode}
           </h1>
-          <p className="text-xs font-semibold text-[#fbbf24] mt-1 tracking-wide">
+          <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mt-1 tracking-wide">
             {userRoleTitle}
           </p>
         </div>
         {onCloseMobile && (
           <button
             onClick={onCloseMobile}
-            className="lg:hidden p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+            className="lg:hidden p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X size={18} />
           </button>
@@ -93,15 +103,11 @@ export function Sidebar({
       </div>
 
       {/* Navigation Scrollable Area */}
-      <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-1 scrollbar-thin scrollbar-thumb-slate-700">
+      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-700">
         {/* 1. Tổng quan */}
         <button
           onClick={() => handleItemClick('overview')}
-          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-all duration-150 ${
-            activeTab === 'overview'
-              ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-          }`}
+          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150 ${itemClass(activeTab === 'overview')}`}
         >
           <LayoutGrid size={18} className="flex-shrink-0" />
           <span className="truncate">Tổng quan</span>
@@ -110,17 +116,13 @@ export function Sidebar({
         {/* 2. Thông báo */}
         <button
           onClick={() => handleItemClick('thong-bao')}
-          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm transition-all duration-150 ${
-            activeTab === 'thong-bao'
-              ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-          }`}
+          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150 ${itemClass(activeTab === 'thong-bao')}`}
         >
           <div className="flex items-center gap-3 truncate">
             <Bell size={18} className="flex-shrink-0" />
             <span className="truncate">Thông báo</span>
           </div>
-          <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
+          <span className="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
             MỚI
           </span>
         </button>
@@ -128,11 +130,7 @@ export function Sidebar({
         {/* 3. Phân công */}
         <button
           onClick={() => handleItemClick('phan-cong')}
-          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-all duration-150 ${
-            activeTab === 'phan-cong' || activeTab === 'phan-cong-tkb'
-              ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-          }`}
+          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150 ${itemClass(activeTab === 'phan-cong' || activeTab === 'phan-cong-tkb')}`}
         >
           <ClipboardList size={18} className="flex-shrink-0" />
           <span className="truncate">Phân công</span>
@@ -141,11 +139,7 @@ export function Sidebar({
         {/* 4. Công việc */}
         <button
           onClick={() => handleItemClick('cong-viec')}
-          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-all duration-150 ${
-            activeTab === 'cong-viec'
-              ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-          }`}
+          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150 ${itemClass(activeTab === 'cong-viec')}`}
         >
           <CheckSquare size={18} className="flex-shrink-0" />
           <span className="truncate">Công việc</span>
@@ -155,11 +149,7 @@ export function Sidebar({
         <div>
           <button
             onClick={() => setPersonnelOpen((prev) => !prev)}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm transition-all duration-150 ${
-              isPersonnelActive && !personnelOpen
-                ? 'bg-[#fbbf24]/20 text-[#fbbf24] font-semibold'
-                : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-            }`}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150 ${groupClass(isPersonnelActive && !personnelOpen)}`}
           >
             <div className="flex items-center gap-3 truncate">
               <Users2 size={18} className="flex-shrink-0" />
@@ -173,25 +163,17 @@ export function Sidebar({
           </button>
 
           {personnelOpen && (
-            <div className="mt-1 ml-4 pl-3 border-l border-slate-700/60 space-y-1">
+            <div className="mt-1 ml-4 pl-3 border-l border-slate-200 dark:border-slate-700/60 space-y-1">
               <button
                 onClick={() => handleItemClick('nhan-su-to-vien')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
-                  activeTab === 'nhan-su-to-vien'
-                    ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-                }`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'nhan-su-to-vien')}`}
               >
                 <GitFork size={15} className="flex-shrink-0" />
                 <span className="truncate">Tổ viên</span>
               </button>
               <button
                 onClick={() => handleItemClick('nhan-su-so-do')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
-                  activeTab === 'nhan-su-so-do'
-                    ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-                }`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'nhan-su-so-do')}`}
               >
                 <Users size={15} className="flex-shrink-0" />
                 <span className="truncate">Sơ đồ nhân sự</span>
@@ -204,16 +186,12 @@ export function Sidebar({
         <div>
           <button
             onClick={() => setCurriculumOpen((prev) => !prev)}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm transition-all duration-150 ${
-              isCurriculumActive && !curriculumOpen
-                ? 'bg-[#fbbf24]/20 text-[#fbbf24] font-semibold'
-                : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-            }`}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150 ${groupClass(isCurriculumActive && !curriculumOpen)}`}
           >
             <div className="flex items-center gap-3 truncate relative">
               <div className="relative">
                 <TrendingUp size={18} className="flex-shrink-0" />
-                <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />
+                <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full" />
               </div>
               <span className="truncate">Chuyên môn</span>
             </div>
@@ -225,34 +203,22 @@ export function Sidebar({
           </button>
 
           {curriculumOpen && (
-            <div className="mt-1 ml-4 pl-3 border-l border-slate-700/60 space-y-1">
+            <div className="mt-1 ml-4 pl-3 border-l border-slate-200 dark:border-slate-700/60 space-y-1">
               <button
                 onClick={() => handleItemClick('chuyen-mon-khgd')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
-                  activeTab === 'chuyen-mon-khgd' || activeTab === 'ppct'
-                    ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-                }`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'chuyen-mon-khgd' || activeTab === 'ppct')}`}
               >
                 <span className="truncate">Kế hoạch GD (KHGD)</span>
               </button>
               <button
                 onClick={() => handleItemClick('chuyen-mon-giao-an')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
-                  activeTab === 'chuyen-mon-giao-an'
-                    ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-                }`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'chuyen-mon-giao-an')}`}
               >
                 <span className="truncate">Kế hoạch bài dạy (Giáo án)</span>
               </button>
               <button
                 onClick={() => handleItemClick('chuyen-mon-thao-giang')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
-                  activeTab === 'chuyen-mon-thao-giang'
-                    ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-                }`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'chuyen-mon-thao-giang')}`}
               >
                 <span className="truncate">Thao giảng / Chuyên đề</span>
               </button>
@@ -264,11 +230,7 @@ export function Sidebar({
         <div>
           <button
             onClick={() => setKpiOpen((prev) => !prev)}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm transition-all duration-150 ${
-              isKpiActive && !kpiOpen
-                ? 'bg-[#fbbf24]/20 text-[#fbbf24] font-semibold'
-                : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-            }`}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150 ${groupClass(isKpiActive && !kpiOpen)}`}
           >
             <div className="flex items-center gap-3 truncate">
               <Award size={18} className="flex-shrink-0" />
@@ -282,24 +244,16 @@ export function Sidebar({
           </button>
 
           {kpiOpen && (
-            <div className="mt-1 ml-4 pl-3 border-l border-slate-700/60 space-y-1">
+            <div className="mt-1 ml-4 pl-3 border-l border-slate-200 dark:border-slate-700/60 space-y-1">
               <button
                 onClick={() => handleItemClick('thi-dua-bang-diem')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
-                  activeTab === 'thi-dua-bang-diem'
-                    ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-                }`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'thi-dua-bang-diem')}`}
               >
                 <span className="truncate">Bảng điểm thi đua</span>
               </button>
               <button
                 onClick={() => handleItemClick('thi-dua-xep-loai')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
-                  activeTab === 'thi-dua-xep-loai'
-                    ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-                }`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'thi-dua-xep-loai')}`}
               >
                 <span className="truncate">Đánh giá & Xếp loại</span>
               </button>
@@ -311,16 +265,12 @@ export function Sidebar({
         <div>
           <button
             onClick={() => setDocsOpen((prev) => !prev)}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm transition-all duration-150 ${
-              isDocsActive && !docsOpen
-                ? 'bg-[#fbbf24]/20 text-[#fbbf24] font-semibold'
-                : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-            }`}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150 ${groupClass(isDocsActive && !docsOpen)}`}
           >
             <div className="flex items-center gap-3 truncate relative">
               <div className="relative">
                 <FolderOpen size={18} className="flex-shrink-0" />
-                <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />
+                <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full" />
               </div>
               <span className="truncate">Hồ sơ & Tài liệu</span>
             </div>
@@ -332,34 +282,22 @@ export function Sidebar({
           </button>
 
           {docsOpen && (
-            <div className="mt-1 ml-4 pl-3 border-l border-slate-700/60 space-y-1">
+            <div className="mt-1 ml-4 pl-3 border-l border-slate-200 dark:border-slate-700/60 space-y-1">
               <button
                 onClick={() => handleItemClick('ho-so-so-sach')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
-                  activeTab === 'ho-so-so-sach'
-                    ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-                }`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'ho-so-so-sach')}`}
               >
                 <span className="truncate">Sổ kế hoạch & Biên bản</span>
               </button>
               <button
                 onClick={() => handleItemClick('ho-so-kiem-tra')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
-                  activeTab === 'ho-so-kiem-tra'
-                    ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-                }`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'ho-so-kiem-tra')}`}
               >
                 <span className="truncate">Hồ sơ kiểm tra chuyên đề</span>
               </button>
               <button
                 onClick={() => handleItemClick('ho-so-tai-lieu-chung')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
-                  activeTab === 'ho-so-tai-lieu-chung' || activeTab === 'docs'
-                    ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-                }`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'ho-so-tai-lieu-chung' || activeTab === 'docs')}`}
               >
                 <span className="truncate">Kho tài liệu chung</span>
               </button>
@@ -370,11 +308,7 @@ export function Sidebar({
         {/* 9. Báo cáo */}
         <button
           onClick={() => handleItemClick('bao-cao')}
-          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-all duration-150 ${
-            activeTab === 'bao-cao'
-              ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-          }`}
+          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150 ${itemClass(activeTab === 'bao-cao')}`}
         >
           <FileText size={18} className="flex-shrink-0" />
           <span className="truncate">Báo cáo</span>
@@ -382,7 +316,7 @@ export function Sidebar({
 
         {/* Divider */}
         <div className="pt-2 pb-1">
-          <div className="border-t border-slate-700/60" />
+          <div className="border-t border-slate-200 dark:border-slate-800" />
         </div>
 
         {/* Utilities Bottom Section */}
@@ -391,13 +325,9 @@ export function Sidebar({
             if (onOpenGuide) onOpenGuide();
             else handleItemClick('huong-dan');
           }}
-          className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-xs transition-all duration-150 ${
-            activeTab === 'huong-dan'
-              ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-          }`}
+          className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'huong-dan')}`}
         >
-          <HelpCircle size={16} className="flex-shrink-0 text-slate-400" />
+          <HelpCircle size={16} className="flex-shrink-0 opacity-75" />
           <span className="truncate">Hướng dẫn sử dụng</span>
         </button>
 
@@ -406,13 +336,9 @@ export function Sidebar({
             if (onOpenProfile) onOpenProfile();
             else handleItemClick('ho-so-cua-toi');
           }}
-          className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-xs transition-all duration-150 ${
-            activeTab === 'ho-so-cua-toi'
-              ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-          }`}
+          className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'ho-so-cua-toi')}`}
         >
-          <User size={16} className="flex-shrink-0 text-slate-400" />
+          <User size={16} className="flex-shrink-0 opacity-75" />
           <span className="truncate">Hồ sơ của tôi</span>
         </button>
 
@@ -421,20 +347,16 @@ export function Sidebar({
             if (onOpenSettings) onOpenSettings();
             else handleItemClick('cai-dat');
           }}
-          className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-xs transition-all duration-150 ${
-            activeTab === 'cai-dat' || activeTab === 'settings'
-              ? 'bg-[#fbbf24] text-slate-950 font-bold shadow-md'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white font-medium'
-          }`}
+          className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'cai-dat' || activeTab === 'settings')}`}
         >
-          <Settings size={16} className="flex-shrink-0 text-slate-400" />
+          <Settings size={16} className="flex-shrink-0 opacity-75" />
           <span className="truncate">Cài đặt</span>
         </button>
 
         {onLogout && (
           <button
             onClick={onLogout}
-            className="w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-xs text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 font-medium transition-all duration-150"
+            className="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium transition-all duration-150"
           >
             <LogOut size={16} className="flex-shrink-0" />
             <span className="truncate">Đăng xuất</span>

@@ -79,7 +79,7 @@ export function OverviewPage({
                     if (onOpenGuideModal) onOpenGuideModal();
                     else handleNav('huong-dan');
                   }}
-                  className="bg-[#0f1e36] hover:bg-[#1a2e4c] text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg shadow-sm transition-colors whitespace-nowrap"
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg shadow-sm transition-colors whitespace-nowrap"
                 >
                   Xem hướng dẫn
                 </button>

@@ -192,7 +192,7 @@ export function KPIPage() {
           {canManage && (
             <button
               onClick={() => setIsModalOpen(true)}
-              className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
             >
               <Plus size={14} />
               <span>+ Ghi nhận Điểm thi đua</span>
@@ -387,7 +387,7 @@ export function KPIPage() {
 
               <button
                 type="submit"
-                className="w-full bg-[#0f1e36] text-white py-2.5 rounded-xl font-bold hover:bg-[#1a2e4c] mt-2"
+                className="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-bold hover:bg-indigo-700 mt-2"
               >
                 Ghi nhận vào sổ thi đua
               </button>

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   X,
@@ -199,7 +199,7 @@ export function AILessonPlanModal({
                   <button
                     type="button"
                     onClick={handleSaveKey}
-                    className="px-4 py-1.5 bg-[#0f1e36] text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-colors"
+                    className="px-4 py-1.5 bg-indigo-600 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-colors"
                   >
                     Lưu Key
                   </button>
@@ -303,7 +303,7 @@ export function AILessonPlanModal({
             <button
               onClick={handleGenerate}
               disabled={isLoading}
-              className="w-full py-3 bg-gradient-to-r from-[#0f1e36] via-[#1a2e4c] to-[#0f1e36] hover:opacity-95 text-white rounded-2xl font-bold text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 transition-all disabled:opacity-60"
+              className="w-full py-3 bg-gradient-to-r from-indigo-600 via-indigo-700 to-indigo-600 hover:opacity-95 text-white rounded-2xl font-bold text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 transition-all disabled:opacity-60"
             >
               {isLoading ? (
                 <>
@@ -349,7 +349,7 @@ export function AILessonPlanModal({
                   </button>
                   <button
                     onClick={handleExportWord}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-bold shadow transition-colors"
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow transition-colors"
                   >
                     <Download size={13} className="text-amber-400" />
                     <span>Tải về Word (.doc)</span>

@@ -464,7 +464,7 @@ export function SettingsPage() {
                   </button>
                   <button
                     type="submit"
-                    className="px-3 py-1 bg-[#0f1e36] text-white hover:bg-slate-800 rounded-lg text-xs font-bold transition-colors shadow-sm"
+                    className="px-3 py-1 bg-indigo-600 text-white hover:bg-slate-800 rounded-lg text-xs font-bold transition-colors shadow-sm"
                   >
                     Lưu
                   </button>

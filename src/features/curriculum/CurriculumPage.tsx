@@ -319,7 +319,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
             onClick={() => setActiveTab('khgd')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               activeTab === 'khgd'
-                ? 'bg-white dark:bg-slate-900 text-[#0f1e36] dark:text-white shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
             }`}
           >
@@ -329,7 +329,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
             onClick={() => setActiveTab('giao-an')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               activeTab === 'giao-an'
-                ? 'bg-white dark:bg-slate-900 text-[#0f1e36] dark:text-white shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
             }`}
           >
@@ -339,7 +339,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
             onClick={() => setActiveTab('thao-giang')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               activeTab === 'thao-giang'
-                ? 'bg-white dark:bg-slate-900 text-[#0f1e36] dark:text-white shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
             }`}
           >
@@ -363,7 +363,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
                   onClick={() => setSelectedGrade(g)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     selectedGrade === g
-                      ? 'bg-[#0f1e36] text-white shadow-sm'
+                      ? 'bg-indigo-600 text-white shadow-sm'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
@@ -480,7 +480,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
               </button>
               <button
                 onClick={() => setIsSubmitModalOpen(true)}
-                className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
               >
                 <Plus size={14} />
                 <span>Nộp Kế hoạch bài dạy</span>
@@ -539,7 +539,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
                             setReviewingSub(sub);
                             setReviewFeedback('');
                           }}
-                          className="px-3 py-1.5 bg-[#0f1e36] text-white hover:bg-[#1a2e4c] rounded-lg text-xs font-semibold"
+                          className="px-3 py-1.5 bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg text-xs font-semibold"
                         >
                           Duyệt / Nhận xét
                         </button>
@@ -578,7 +578,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
             {canApprove && (
               <button
                 onClick={() => setIsEvalModalOpen(true)}
-                className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
               >
                 <Plus size={14} />
                 <span>Tạo phiếu đánh giá mới</span>
@@ -718,7 +718,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
 
               <button
                 type="submit"
-                className="w-full bg-[#0f1e36] text-white py-2.5 rounded-xl font-bold hover:bg-[#1a2e4c] mt-2"
+                className="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-bold hover:bg-indigo-700 mt-2"
               >
                 Gửi nộp giáo án
               </button>
@@ -902,7 +902,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
 
               <button
                 type="submit"
-                className="w-full bg-[#0f1e36] text-white py-2.5 rounded-xl font-bold hover:bg-[#1a2e4c] mt-2"
+                className="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-bold hover:bg-indigo-700 mt-2"
               >
                 Lưu phiếu đánh giá
               </button>

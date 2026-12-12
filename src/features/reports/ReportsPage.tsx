@@ -143,7 +143,7 @@ export function ReportsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <FileText size={20} className="text-[#0f1e36] dark:text-white" />
+            <FileText size={20} className="text-indigo-600 dark:text-white" />
             <span>Báo cáo & Thống kê Chuyên môn</span>
           </h1>
           <p className="text-xs text-slate-500">

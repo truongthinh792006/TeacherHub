@@ -183,7 +183,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 self-start sm:self-auto"
+          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus size={14} />
           <span>Thêm hồ sơ / tài liệu</span>
@@ -205,7 +205,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
               onClick={() => setCategoryFilter(item.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 categoryFilter === item.id
-                  ? 'bg-[#0f1e36] text-white shadow-sm'
+                  ? 'bg-indigo-600 text-white shadow-sm'
                   : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
               }`}
             >
@@ -347,7 +347,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
 
               <button
                 type="submit"
-                className="w-full bg-[#0f1e36] text-white py-2.5 rounded-xl font-bold hover:bg-[#1a2e4c] mt-2"
+                className="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-bold hover:bg-indigo-700 mt-2"
               >
                 Lưu vào kho tài liệu
               </button>

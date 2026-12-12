@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Smartphone, Share2, PlusSquare, X } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -99,7 +99,7 @@ export function InstallPWAButton() {
             </button>
 
             <div className="text-center mb-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#0f1e36] text-white flex items-center justify-center mx-auto mb-3 shadow-md">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center mx-auto mb-3 shadow-md">
                 <Smartphone size={24} className="text-amber-400" />
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
@@ -143,7 +143,7 @@ export function InstallPWAButton() {
 
             <button
               onClick={() => setShowIOSGuide(false)}
-              className="w-full mt-4 py-2.5 bg-[#0f1e36] text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-colors shadow"
+              className="w-full mt-4 py-2.5 bg-indigo-600 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-colors shadow"
             >
               Đã hiểu
             </button>

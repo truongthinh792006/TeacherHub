@@ -74,7 +74,7 @@ export function GuideModal({ isOpen, onClose }: { isOpen: boolean; onClose: () =
 
         <button
           onClick={onClose}
-          className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors"
+          className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors"
         >
           Đã hiểu & Bắt đầu làm việc
         </button>
@@ -240,7 +240,7 @@ export function ProfileModal({
 
           <button
             type="submit"
-            className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
           >
             {saved ? '✓ Đã cập nhật hồ sơ!' : 'Lưu hồ sơ'}
           </button>
@@ -431,7 +431,7 @@ export function SettingsModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
 
           <button
             type="submit"
-            className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
           >
             Lưu cài đặt
           </button>
@@ -560,7 +560,7 @@ export function ChangePasswordModal({ isOpen, onClose }: { isOpen: boolean; onCl
 
           <button
             type="submit"
-            className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
           >
             Cập nhật mật khẩu
           </button>

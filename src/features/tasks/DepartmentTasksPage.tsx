@@ -206,7 +206,7 @@ export function DepartmentTasksPage() {
         {canManage && (
           <button
             onClick={openAddModal}
-            className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
           >
             <Plus size={15} />
             <span>Thêm công việc</span>
@@ -229,7 +229,7 @@ export function DepartmentTasksPage() {
               onClick={() => setStatusFilter(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
                 statusFilter === tab.id
-                  ? 'bg-[#0f1e36] text-white shadow-sm'
+                  ? 'bg-indigo-600 text-white shadow-sm'
                   : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -517,7 +517,7 @@ export function DepartmentTasksPage() {
               {/* 8. Submit Button */}
               <button
                 type="submit"
-                className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-3 rounded-xl font-bold text-xs shadow-md transition-colors mt-3"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-bold text-xs shadow-md transition-colors mt-3"
               >
                 {editingTaskId ? 'Lưu thay đổi' : 'Thêm công việc'}
               </button>

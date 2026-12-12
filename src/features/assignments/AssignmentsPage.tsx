@@ -251,7 +251,7 @@ export function AssignmentsPage() {
               {canManage && (
                 <button
                   onClick={openAddModal}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#0f1e36] text-white hover:bg-[#1a2e4c] transition-colors shadow-sm"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm"
                 >
                   <Plus size={15} />
                   <span>Thêm phân công</span>
@@ -360,7 +360,7 @@ export function AssignmentsPage() {
 
             <button
               onClick={() => setIsEditTkbModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#0f1e36] text-white hover:bg-[#1a2e4c] transition-colors shadow-sm self-start sm:self-auto"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm self-start sm:self-auto"
             >
               <Plus size={14} />
               <span>Sửa TKB của tôi</span>
@@ -651,7 +651,7 @@ export function AssignmentsPage() {
               {/* Action Button */}
               <button
                 type="submit"
-                className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors"
               >
                 {editingAssignmentId ? 'Lưu thay đổi' : 'Thêm phân công'}
               </button>
@@ -851,7 +851,7 @@ export function AssignmentsPage() {
 
               <button
                 type="submit"
-                className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
               >
                 Lưu vào thời khoá biểu
               </button>
