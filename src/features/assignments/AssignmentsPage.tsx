@@ -254,7 +254,7 @@ export function AssignmentsPage() {
                   className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#0f1e36] text-white hover:bg-[#1a2e4c] transition-colors shadow-sm"
                 >
                   <Plus size={15} />
-                  <span>+ Thêm phân công</span>
+                  <span>Thêm phân công</span>
                 </button>
               )}
             </div>

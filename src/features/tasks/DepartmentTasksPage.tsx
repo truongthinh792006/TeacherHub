@@ -209,7 +209,7 @@ export function DepartmentTasksPage() {
             className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
           >
             <Plus size={15} />
-            <span>+ Thêm công việc</span>
+            <span>Thêm công việc</span>
           </button>
         )}
       </div>

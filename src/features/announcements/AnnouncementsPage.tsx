@@ -12,6 +12,8 @@ import {
   X,
   Filter,
   Tag,
+  ExternalLink,
+  Link2,
 } from 'lucide-react';
 import { Announcement, AnnouncementType } from '../../types';
 import { initialAnnouncements } from '../../lib/mockData';
@@ -40,6 +42,27 @@ export function AnnouncementsPage() {
   const [formType, setFormType] = useState<AnnouncementType>('Chuyên môn');
   const [formIsPinned, setFormIsPinned] = useState<boolean>(false);
   const [formAttachments, setFormAttachments] = useState<string[]>([]);
+  const [attachmentName, setAttachmentName] = useState<string>('');
+  const [attachmentUrl, setAttachmentUrl] = useState<string>('');
+
+  const parseAttachment = (raw: string): { label: string; url: string | null } => {
+    const trimmed = raw.trim();
+    if (trimmed.includes('|')) {
+      const [labelPart, ...rest] = trimmed.split('|');
+      const urlPart = rest.join('|').trim();
+      return {
+        label: labelPart.trim() || urlPart,
+        url: /^https?:\/\//i.test(urlPart) ? urlPart : null,
+      };
+    }
+    if (/^https?:\/\//i.test(trimmed)) {
+      return {
+        label: trimmed.includes('drive.google.com') ? 'Tài liệu Google Drive' : 'Liên kết đính kèm',
+        url: trimmed,
+      };
+    }
+    return { label: trimmed, url: null };
+  };
 
   useEffect(() => {
     try {
@@ -56,6 +79,8 @@ export function AnnouncementsPage() {
     setFormType('Chuyên môn');
     setFormIsPinned(false);
     setFormAttachments([]);
+    setAttachmentName('');
+    setAttachmentUrl('');
     setIsModalOpen(true);
   };
 
@@ -66,12 +91,37 @@ export function AnnouncementsPage() {
     setFormType(item.type);
     setFormIsPinned(item.isPinned);
     setFormAttachments(item.attachments || []);
+    setAttachmentName('');
+    setAttachmentUrl('');
     setIsModalOpen(true);
+  };
+
+  const handleAddAttachment = () => {
+    const url = attachmentUrl.trim();
+    if (!url) return;
+    const normalizedUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+    const label = attachmentName.trim();
+    const entry = label ? `${label}|${normalizedUrl}` : normalizedUrl;
+    setFormAttachments((prev) => [...prev, entry]);
+    setAttachmentName('');
+    setAttachmentUrl('');
+  };
+
+  const handleRemoveAttachment = (idx: number) => {
+    setFormAttachments((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const handleSaveAnnouncement = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim() || !formContent.trim()) return;
+
+    const finalAttachments = [...formAttachments];
+    if (attachmentUrl.trim()) {
+      const url = attachmentUrl.trim();
+      const normalizedUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+      const label = attachmentName.trim();
+      finalAttachments.push(label ? `${label}|${normalizedUrl}` : normalizedUrl);
+    }
 
     if (editingId) {
       setAnnouncements((prev) =>
@@ -83,7 +133,7 @@ export function AnnouncementsPage() {
                 content: formContent.trim(),
                 type: formType,
                 isPinned: formIsPinned,
-                attachments: formAttachments,
+                attachments: finalAttachments,
                 updatedAt: Date.now(),
               }
             : a,
@@ -104,7 +154,7 @@ export function AnnouncementsPage() {
             : 'Giáo viên',
         isPinned: formIsPinned,
         readBy: currentUser?.id ? [currentUser.id] : ['mem-1'],
-        attachments: formAttachments,
+        attachments: finalAttachments,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
@@ -118,6 +168,8 @@ export function AnnouncementsPage() {
     setFormType('Chuyên môn');
     setFormIsPinned(false);
     setFormAttachments([]);
+    setAttachmentName('');
+    setAttachmentUrl('');
   };
 
   const handleDelete = (id: string) => {
@@ -279,15 +331,33 @@ export function AnnouncementsPage() {
               {item.attachments && item.attachments.length > 0 && (
                 <div className="pt-2 flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-semibold text-slate-500">Đính kèm:</span>
-                  {item.attachments.map((file, idx) => (
-                    <span
-                      key={idx}
-                      className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg text-xs text-slate-800 dark:text-slate-200"
-                    >
-                      <Paperclip size={12} className="text-slate-400" />
-                      <span>{file}</span>
-                    </span>
-                  ))}
+                  {item.attachments.map((file, idx) => {
+                    const parsed = parseAttachment(file);
+                    if (parsed.url) {
+                      return (
+                        <a
+                          key={idx}
+                          href={parsed.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 px-2.5 py-1 rounded-lg text-xs font-medium text-indigo-700 dark:text-indigo-300 transition-colors"
+                        >
+                          <Paperclip size={12} />
+                          <span>{parsed.label}</span>
+                          <ExternalLink size={11} className="opacity-70" />
+                        </a>
+                      );
+                    }
+                    return (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg text-xs text-slate-800 dark:text-slate-200"
+                      >
+                        <Paperclip size={12} className="text-slate-400" />
+                        <span>{parsed.label}</span>
+                      </span>
+                    );
+                  })}
                 </div>
               )}
 
@@ -363,6 +433,69 @@ export function AnnouncementsPage() {
                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-blue-500 font-medium leading-relaxed"
                   required
                 />
+              </div>
+
+              {/* Đính kèm Google Drive / Tài liệu */}
+              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <Link2 size={13} className="text-indigo-500" /> Đính kèm link Google Drive / Tài liệu
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                  <input
+                    type="text"
+                    value={attachmentName}
+                    onChange={(e) => setAttachmentName(e.target.value)}
+                    placeholder="Tên file (tùy chọn)"
+                    className="sm:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <div className="sm:col-span-3 flex gap-2">
+                    <input
+                      type="text"
+                      value={attachmentUrl}
+                      onChange={(e) => setAttachmentUrl(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddAttachment();
+                        }
+                      }}
+                      placeholder="https://drive.google.com/..."
+                      className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddAttachment}
+                      className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold whitespace-nowrap transition-colors"
+                    >
+                      Thêm
+                    </button>
+                  </div>
+                </div>
+
+                {formAttachments.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {formAttachments.map((att, idx) => {
+                      const parsed = parseAttachment(att);
+                      return (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg text-[11px] text-slate-700 dark:text-slate-200"
+                        >
+                          <Paperclip size={11} className="text-indigo-500" />
+                          <span className="max-w-[180px] truncate">{parsed.label}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAttachment(idx)}
+                            className="text-slate-400 hover:text-rose-500"
+                            title="Gỡ tệp đính kèm"
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <label className="flex items-center gap-2 cursor-pointer pt-1">

@@ -186,7 +186,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
           className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus size={14} />
-          <span>+ Thêm hồ sơ / tài liệu</span>
+          <span>Thêm hồ sơ / tài liệu</span>
         </button>
       </div>
 

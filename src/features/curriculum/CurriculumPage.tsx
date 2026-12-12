@@ -483,7 +483,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
                 className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
               >
                 <Plus size={14} />
-                <span>+ Nộp Kế hoạch bài dạy</span>
+                <span>Nộp Kế hoạch bài dạy</span>
               </button>
             </div>
           </div>
@@ -581,7 +581,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
                 className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
               >
                 <Plus size={14} />
-                <span>+ Tạo phiếu đánh giá mới</span>
+                <span>Tạo phiếu đánh giá mới</span>
               </button>
             )}
           </div>
