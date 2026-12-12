@@ -8,6 +8,7 @@ import {
   Paperclip,
   CheckCircle2,
   Trash2,
+  Edit2,
   X,
   Filter,
   Tag,
@@ -31,6 +32,7 @@ export function AnnouncementsPage() {
 
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // Form states
   const [formTitle, setFormTitle] = useState<string>('');
@@ -47,26 +49,70 @@ export function AnnouncementsPage() {
     }
   }, [announcements]);
 
-  const handleCreateAnnouncement = (e: React.FormEvent) => {
+  const openCreateModal = () => {
+    setEditingId(null);
+    setFormTitle('');
+    setFormContent('');
+    setFormType('Chuyên môn');
+    setFormIsPinned(false);
+    setFormAttachments([]);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (item: Announcement) => {
+    setEditingId(item.id);
+    setFormTitle(item.title);
+    setFormContent(item.content);
+    setFormType(item.type);
+    setFormIsPinned(item.isPinned);
+    setFormAttachments(item.attachments || []);
+    setIsModalOpen(true);
+  };
+
+  const handleSaveAnnouncement = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim() || !formContent.trim()) return;
 
-    const newAnn: Announcement = {
-      id: 'ann-' + Date.now(),
-      title: formTitle.trim(),
-      content: formContent.trim(),
-      type: formType,
-      authorName: currentUser?.name || 'Bùi Thị Yến Nhi',
-      authorRole: currentUser?.role === 'to_truong' ? 'Tổ trưởng' : currentUser?.role === 'to_pho' ? 'Tổ phó' : 'Giáo viên',
-      isPinned: formIsPinned,
-      readBy: currentUser?.id ? [currentUser.id] : ['mem-1'],
-      attachments: formAttachments,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
+    if (editingId) {
+      setAnnouncements((prev) =>
+        prev.map((a) =>
+          a.id === editingId
+            ? {
+                ...a,
+                title: formTitle.trim(),
+                content: formContent.trim(),
+                type: formType,
+                isPinned: formIsPinned,
+                attachments: formAttachments,
+                updatedAt: Date.now(),
+              }
+            : a,
+        ),
+      );
+    } else {
+      const newAnn: Announcement = {
+        id: 'ann-' + Date.now(),
+        title: formTitle.trim(),
+        content: formContent.trim(),
+        type: formType,
+        authorName: currentUser?.name || 'Bùi Thị Yến Nhi',
+        authorRole:
+          currentUser?.role === 'to_truong'
+            ? 'Tổ trưởng'
+            : currentUser?.role === 'to_pho'
+            ? 'Tổ phó'
+            : 'Giáo viên',
+        isPinned: formIsPinned,
+        readBy: currentUser?.id ? [currentUser.id] : ['mem-1'],
+        attachments: formAttachments,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+      setAnnouncements((prev) => [newAnn, ...prev]);
+    }
 
-    setAnnouncements((prev) => [newAnn, ...prev]);
     setIsModalOpen(false);
+    setEditingId(null);
     setFormTitle('');
     setFormContent('');
     setFormType('Chuyên môn');
@@ -142,11 +188,11 @@ export function AnnouncementsPage() {
 
           {canManage && (
             <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={openCreateModal}
               className="px-4 py-2 bg-[#0f1e36] hover:bg-[#1a2e4c] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
             >
               <Plus size={14} />
-              <span>+ Đăng thông báo</span>
+              <span>Đăng thông báo</span>
             </button>
           )}
         </div>
@@ -209,6 +255,13 @@ export function AnnouncementsPage() {
                       <Pin size={15} />
                     </button>
                     <button
+                      onClick={() => openEditModal(item)}
+                      className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-xs transition-colors"
+                      title="Chỉnh sửa thông báo"
+                    >
+                      <Edit2 size={15} />
+                    </button>
+                    <button
                       onClick={() => handleDelete(item.id)}
                       className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-xs transition-colors"
                       title="Xoá thông báo"
@@ -257,7 +310,7 @@ export function AnnouncementsPage() {
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Đăng thông báo mới cho tổ
+                {editingId ? 'Chỉnh sửa thông báo' : 'Đăng thông báo mới cho tổ'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -267,7 +320,7 @@ export function AnnouncementsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateAnnouncement} className="space-y-3.5 text-xs">
+            <form onSubmit={handleSaveAnnouncement} className="space-y-3.5 text-xs">
               <div>
                 <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
                   Tiêu đề thông báo *
@@ -328,7 +381,7 @@ export function AnnouncementsPage() {
                 type="submit"
                 className="w-full bg-[#0f1e36] hover:bg-[#1a2e4c] text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-colors mt-2"
               >
-                Đăng thông báo
+                {editingId ? 'Lưu thay đổi' : 'Đăng thông báo'}
               </button>
             </form>
           </div>
