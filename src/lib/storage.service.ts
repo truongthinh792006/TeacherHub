@@ -148,11 +148,11 @@ export const StorageService = {
 
   hardSet: <T>(collection: string, data: T[]): boolean => {
     try {
-      window.localStorage.setItem(
-        StorageService.getKey(collection),
-        JSON.stringify(data),
-      );
-      if (typeof window !== 'undefined') {
+      const storageKey = StorageService.getKey(collection);
+      const nextValue = JSON.stringify(data);
+      const prevValue = window.localStorage.getItem(storageKey);
+      window.localStorage.setItem(storageKey, nextValue);
+      if (typeof window !== 'undefined' && prevValue !== nextValue) {
         window.dispatchEvent(new CustomEvent('thp_storage_changed', { detail: { collection } }));
       }
       return true;

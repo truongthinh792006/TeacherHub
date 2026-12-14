@@ -28,6 +28,7 @@ import {
   initialDepartmentSettings,
 } from '../../lib/mockData';
 import { useAppContext } from '../../app/AppContext';
+import { useSaveOnChange } from '../../hooks/useStorageController';
 
 const STORAGE_KEY_ASSIGNMENTS = 'tocm_teaching_assignments';
 const STORAGE_KEY_TIMETABLE = 'tocm_timetable_slots';
@@ -80,21 +81,8 @@ export function AssignmentsPage() {
     }
   });
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_ASSIGNMENTS, JSON.stringify(assignments));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [assignments]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_TIMETABLE, JSON.stringify(timetableSlots));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [timetableSlots]);
+  useSaveOnChange(STORAGE_KEY_ASSIGNMENTS, assignments);
+  useSaveOnChange(STORAGE_KEY_TIMETABLE, timetableSlots);
 
   // Modal State for Add/Edit Assignment
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);

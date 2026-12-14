@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   BookOpen,
   FileCheck,
@@ -24,6 +24,7 @@ import { initialMembers } from '../../lib/mockData';
 import { presetGrade10, presetGrade12 } from '../ppct/ppctPresets';
 import { AILessonPlanModal } from './AILessonPlanModal';
 import { useAppContext } from '../../app/AppContext';
+import { useSaveOnChange } from '../../hooks/useStorageController';
 
 const STORAGE_KEY_CURRICULUM_PPCT = 'tocm_curriculum_ppct';
 const STORAGE_KEY_LESSON_PLANS = 'tocm_lesson_plans_5512';
@@ -169,18 +170,10 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
     ];
   });
 
-  // Save to LocalStorage
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_CURRICULUM_PPCT, JSON.stringify(ppctPlans));
-  }, [ppctPlans]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_LESSON_PLANS, JSON.stringify(submissions));
-  }, [submissions]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_EVALUATIONS, JSON.stringify(evaluations));
-  }, [evaluations]);
+  // Save to LocalStorage only on user edits
+  useSaveOnChange(STORAGE_KEY_CURRICULUM_PPCT, ppctPlans);
+  useSaveOnChange(STORAGE_KEY_LESSON_PLANS, submissions);
+  useSaveOnChange(STORAGE_KEY_EVALUATIONS, evaluations);
 
   // Modal State for Submitting Lesson Plan
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);

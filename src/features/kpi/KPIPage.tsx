@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Trophy,
   Award,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { initialMembers } from '../../lib/mockData';
 import { useAppContext } from '../../app/AppContext';
+import { useSaveOnChange } from '../../hooks/useStorageController';
 
 const STORAGE_KEY_KPI_RECORDS = 'tocm_kpi_records';
 
@@ -94,9 +95,7 @@ export function KPIPage() {
     ];
   });
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_KPI_RECORDS, JSON.stringify(kpiLogs));
-  }, [kpiLogs]);
+  useSaveOnChange(STORAGE_KEY_KPI_RECORDS, kpiLogs);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);

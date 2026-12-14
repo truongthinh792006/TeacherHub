@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   FolderOpen,
   Plus,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 
 import { useAppContext } from '../../app/AppContext';
+import { useSaveOnChange } from '../../hooks/useStorageController';
 
 const STORAGE_KEY_DEPT_DOCS = 'tocm_department_documents';
 
@@ -88,9 +89,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
     ];
   });
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_DEPT_DOCS, JSON.stringify(docs));
-  }, [docs]);
+  useSaveOnChange(STORAGE_KEY_DEPT_DOCS, docs);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);

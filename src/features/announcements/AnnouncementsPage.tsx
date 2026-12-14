@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Bell,
   Plus,
@@ -18,6 +18,7 @@ import {
 import { Announcement, AnnouncementType } from '../../types';
 import { initialAnnouncements } from '../../lib/mockData';
 import { useAppContext } from '../../app/AppContext';
+import { useSaveOnChange } from '../../hooks/useStorageController';
 
 const STORAGE_KEY_ANNOUNCEMENTS = 'tocm_announcements';
 
@@ -64,13 +65,7 @@ export function AnnouncementsPage() {
     return { label: trimmed, url: null };
   };
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_ANNOUNCEMENTS, JSON.stringify(announcements));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [announcements]);
+  useSaveOnChange(STORAGE_KEY_ANNOUNCEMENTS, announcements);
 
   const openCreateModal = () => {
     setEditingId(null);

@@ -24,6 +24,34 @@ import { StorageService } from './storage.service';
 const CLOUD_SYNC_TIME_KEY = 'thp_firebase_last_synced';
 const SHARED_SYNC_TIME_KEY = 'thp_firebase_shared_last_synced';
 
+const SHARED_STORAGE_KEYS: Record<string, string> = {
+  docs: 'thp_docs',
+  ppct: 'thp_ppct',
+  department: 'thp_department',
+  members: 'tocm_members',
+  assignments: 'tocm_teaching_assignments',
+  departmentTasks: 'tocm_department_tasks',
+  announcements: 'tocm_announcements',
+  timetable: 'tocm_timetable_slots',
+  departmentSettings: 'tocm_department_settings',
+  curriculumPpct: 'tocm_curriculum_ppct',
+  lessonPlans: 'tocm_lesson_plans_5512',
+  evaluations: 'tocm_evaluations_5555',
+  kpiRecords: 'tocm_kpi_records',
+  departmentDocuments: 'tocm_department_documents',
+};
+
+function hasSharedSliceChanged(sharedSlice: Record<string, unknown>): boolean {
+  for (const [field, storageKey] of Object.entries(SHARED_STORAGE_KEYS)) {
+    if (sharedSlice[field] === undefined) continue;
+    const localRaw = window.localStorage.getItem(storageKey);
+    if (localRaw !== JSON.stringify(sharedSlice[field])) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Loại bỏ toàn bộ field có giá trị undefined để tránh lỗi invalid-argument của Firestore setDoc. */
 function stripUndefined<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -190,7 +218,7 @@ export const FirebaseService = {
 
   downloadSharedFromCloud: async (
     user: User,
-    options: { createSnapshot?: boolean; snapshotReason?: string } = {},
+    options: { createSnapshot?: boolean; snapshotReason?: string; skipIfUnchanged?: boolean } = {},
   ): Promise<boolean> => {
     if (!user) throw new Error('Người dùng chưa đăng nhập.');
 
@@ -201,13 +229,6 @@ export const FirebaseService = {
     const cloudData = snap.data();
     const raw = cloudData?.data;
     if (!raw || typeof raw !== 'object') return false;
-
-    if (options.createSnapshot !== false) {
-      const reason =
-        options.snapshotReason ||
-        `Snapshot tự động trước khi cập nhật dữ liệu Tổ chuyên môn lúc ${new Date().toLocaleString('vi-VN')}`;
-      StorageService.createSafetySnapshot(reason);
-    }
 
     const sharedSlice = {
       ...(Array.isArray(raw.docs) ? { docs: raw.docs } : {}),
@@ -228,14 +249,28 @@ export const FirebaseService = {
       ...(Array.isArray(raw.departmentDocuments) ? { departmentDocuments: raw.departmentDocuments } : {}),
     };
 
+    const remoteTs = typeof cloudData?.updatedAtClient === 'number' ? cloudData.updatedAtClient : 0;
+    const syncedTs = Math.max(Date.now(), remoteTs);
+    const nowIso = new Date(syncedTs).toISOString();
+
+    if (options.skipIfUnchanged && !hasSharedSliceChanged(sharedSlice)) {
+      FirebaseService.setSharedLastSyncedAt(nowIso);
+      FirebaseService.setLastSyncedAt(nowIso);
+      return false;
+    }
+
+    if (options.createSnapshot !== false) {
+      const reason =
+        options.snapshotReason ||
+        `Snapshot tự động trước khi cập nhật dữ liệu Tổ chuyên môn lúc ${new Date().toLocaleString('vi-VN')}`;
+      StorageService.createSafetySnapshot(reason);
+    }
+
     const success = StorageService.applyRemotePayload(sharedSlice);
     if (!success) {
       throw new Error('Ghi dữ liệu Tổ chuyên môn vào LocalStorage thất bại.');
     }
 
-    const remoteTs = typeof cloudData?.updatedAtClient === 'number' ? cloudData.updatedAtClient : 0;
-    const syncedTs = Math.max(Date.now(), remoteTs);
-    const nowIso = new Date(syncedTs).toISOString();
     FirebaseService.setSharedLastSyncedAt(nowIso);
     FirebaseService.setLastSyncedAt(nowIso);
     return true;

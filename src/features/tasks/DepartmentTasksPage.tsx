@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Plus,
   Calendar,
@@ -20,6 +20,7 @@ import {
 import { DepartmentTask, Member, TaskPriority, TaskStatus } from '../../types';
 import { initialDepartmentTasks, initialMembers } from '../../lib/mockData';
 import { useAppContext } from '../../app/AppContext';
+import { useSaveOnChange } from '../../hooks/useStorageController';
 
 const STORAGE_KEY_TASKS = 'tocm_department_tasks';
 
@@ -59,13 +60,7 @@ export function DepartmentTasksPage() {
   const [formSubmissionReq, setFormSubmissionReq] = useState<string>('');
   const [formAttachments, setFormAttachments] = useState<string[]>([]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(tasks));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [tasks]);
+  useSaveOnChange(STORAGE_KEY_TASKS, tasks);
 
   const openAddModal = () => {
     setEditingTaskId(null);

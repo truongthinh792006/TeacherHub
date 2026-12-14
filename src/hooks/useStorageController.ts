@@ -1,6 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StorageService } from '../lib/storage.service';
 import { BaseRecord, StorageController } from '../types';
+
+export function useSaveOnChange(key: string, value: unknown): void {
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      console.error(e);
+    }
+  }, [key, value]);
+}
 
 export function useStorageController<T extends BaseRecord>(
   collectionName: string,
@@ -19,7 +34,9 @@ export function useStorageController<T extends BaseRecord>(
       }
       return migrated;
     }
-    StorageService.hardSet(collectionName, initialData);
+    if (initialData.length > 0) {
+      StorageService.hardSet(collectionName, initialData);
+    }
     return initialData;
   });
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Users,
   Download,
@@ -17,6 +17,7 @@ import { Member, Role } from '../../types';
 import { initialMembers } from '../../lib/mockData';
 import { useAppContext } from '../../app/AppContext';
 import { FirebaseService } from '../../lib/firebase.service';
+import { useSaveOnChange } from '../../hooks/useStorageController';
 
 const STORAGE_KEY_MEMBERS = 'tocm_members';
 
@@ -48,13 +49,7 @@ export function PersonnelMembersPage({ onNavigateToOrgChart }: PersonnelMembersP
   const [formCanApprove, setFormCanApprove] = useState<boolean>(false);
   const [formGrantAccess, setFormGrantAccess] = useState<boolean>(true);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(members));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [members]);
+  useSaveOnChange(STORAGE_KEY_MEMBERS, members);
 
   const openAddModal = () => {
     setEditingMemberId(null);

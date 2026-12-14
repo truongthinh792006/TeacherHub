@@ -221,6 +221,7 @@ export function useFirebaseAuthSync({
           const updater = data.userName || data.userEmail || 'thành viên khác';
           FirebaseService.downloadSharedFromCloud(currentUser, {
             createSnapshot: true,
+            skipIfUnchanged: true,
             snapshotReason: `Snapshot tự động trước khi nhận cập nhật Tổ chuyên môn từ ${updater}`,
           })
             .then((ok) => {
