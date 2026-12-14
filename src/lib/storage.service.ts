@@ -51,8 +51,9 @@ export const StorageService = {
 
     const originalSetItem = window.localStorage.setItem.bind(window.localStorage);
     window.localStorage.setItem = (key: string, value: string) => {
+      const prevValue = window.localStorage.getItem(key);
       originalSetItem(key, value);
-      if (isSilentRemoteWrite) return;
+      if (isSilentRemoteWrite || prevValue === value) return;
 
       if (
         key.startsWith('tocm_') &&

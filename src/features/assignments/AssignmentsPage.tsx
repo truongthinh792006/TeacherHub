@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CalendarDays,
   Plus,
@@ -37,7 +38,8 @@ export function AssignmentsPage() {
   const [members] = useState<Member[]>(() => {
     try {
       const saved = localStorage.getItem('tocm_members');
-      return saved ? JSON.parse(saved) : initialMembers;
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) ? parsed : initialMembers;
     } catch {
       return initialMembers;
     }
@@ -46,7 +48,8 @@ export function AssignmentsPage() {
   const [assignments, setAssignments] = useState<TeachingAssignment[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_ASSIGNMENTS);
-      return saved ? JSON.parse(saved) : initialTeachingAssignments;
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) ? parsed : initialTeachingAssignments;
     } catch {
       return initialTeachingAssignments;
     }
@@ -55,7 +58,8 @@ export function AssignmentsPage() {
   const [timetableSlots, setTimetableSlots] = useState<TimetableSlot[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_TIMETABLE);
-      return saved ? JSON.parse(saved) : initialTimetableSlots;
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) ? parsed : initialTimetableSlots;
     } catch {
       return initialTimetableSlots;
     }
@@ -518,21 +522,23 @@ export function AssignmentsPage() {
       {/* ----------------------------------------------------------------- */}
       {/* MODAL 1: THÊM / SỬA PHÂN CÔNG GIẢNG DẠY */}
       {/* ----------------------------------------------------------------- */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200">
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {editingAssignmentId ? 'Chỉnh sửa phân công' : 'Thêm phân công giảng dạy'}
-              </h3>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full"
-              >
-                <X size={18} />
-              </button>
-            </div>
+      {isModalOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 shadow-2xl space-y-5">
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  {editingAssignmentId ? 'Chỉnh sửa phân công' : 'Thêm phân công giảng dạy'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full"
+                >
+                  <X size={18} />
+                </button>
+              </div>
 
             {/* Form */}
             <form onSubmit={handleSaveAssignment} className="space-y-4 text-xs">
@@ -657,15 +663,17 @@ export function AssignmentsPage() {
               </button>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {/* ----------------------------------------------------------------- */}
       {/* MODAL 2: XEM CHI TIẾT Ô THỜI KHOÁ BIỂU */}
       {/* ----------------------------------------------------------------- */}
-      {selectedCell && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+      {selectedCell &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
@@ -725,21 +733,24 @@ export function AssignmentsPage() {
             </div>
 
             <button
+              type="button"
               onClick={() => setSelectedCell(null)}
               className="w-full py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
             >
               Đóng
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {/* ----------------------------------------------------------------- */}
       {/* MODAL 3: SỬA THỜI KHOÁ BIỂU CỦA TÔI */}
       {/* ----------------------------------------------------------------- */}
-      {isEditTkbModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+      {isEditTkbModalOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Thêm / Xếp tiết thời khoá biểu
@@ -857,7 +868,8 @@ export function AssignmentsPage() {
               </button>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
