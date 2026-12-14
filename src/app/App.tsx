@@ -593,7 +593,8 @@ export default function App() {
                   {darkMode ? <Sun size={15} /> : <Moon size={15} />}
                 </button>
 
-                {/* In-app Notification Bell (next to profile) */}
+                {/* In-app Notification Bell (Leader only, next to profile) */}
+                {isLeader && (
                 <div className="relative">
                   <button
                     onClick={() => {
@@ -657,6 +658,7 @@ export default function App() {
                     </>
                   )}
                 </div>
+                )}
 
                 {/* User avatar / profile button */}
                 <button
