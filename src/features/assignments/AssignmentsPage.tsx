@@ -34,7 +34,22 @@ const STORAGE_KEY_TIMETABLE = 'tocm_timetable_slots';
 
 export function AssignmentsPage() {
   const { isLeader, canManage, currentUser } = useAppContext();
-  const [viewMode, setViewMode] = useState<'assignments' | 'timetable'>('assignments');
+  const [viewMode, setViewMode] = useState<'assignments' | 'timetable'>(() => {
+    try {
+      const saved = sessionStorage.getItem('tocm_assignments_view_mode');
+      return saved === 'timetable' ? 'timetable' : 'assignments';
+    } catch {
+      return 'assignments';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('tocm_assignments_view_mode', viewMode);
+    } catch {
+      // ignore sessionStorage errors
+    }
+  }, [viewMode]);
   const [members] = useState<Member[]>(() => {
     try {
       const saved = localStorage.getItem('tocm_members');
@@ -431,7 +446,7 @@ export function AssignmentsPage() {
                                 <div className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] leading-tight shadow-sm transition-colors">
                                   <span className="font-bold">{slots[0].className}</span>
                                   <span className="text-[10px] opacity-90 truncate max-w-[90px]">
-                                    {slots[0].teacherName.split(' ').pop()} ({slots[0].room || 'PM'})
+                                    {(slots[0].teacherName || 'GV').split(' ').pop()} ({slots[0].room || 'PM'})
                                   </span>
                                 </div>
                               ) : (
@@ -498,7 +513,7 @@ export function AssignmentsPage() {
                                 <div className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] leading-tight shadow-sm transition-colors">
                                   <span className="font-bold">{slots[0].className}</span>
                                   <span className="text-[10px] opacity-90 truncate max-w-[90px]">
-                                    {slots[0].teacherName.split(' ').pop()} ({slots[0].room || 'PM'})
+                                    {(slots[0].teacherName || 'GV').split(' ').pop()} ({slots[0].room || 'PM'})
                                   </span>
                                 </div>
                               ) : (
