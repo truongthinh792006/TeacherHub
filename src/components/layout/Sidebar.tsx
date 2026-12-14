@@ -83,7 +83,7 @@ export function Sidebar({
   return (
     <aside className="w-64 h-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 flex flex-col select-none border-r border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-2xl overflow-hidden font-sans transition-colors duration-200">
       {/* Brand Header */}
-      <div className="px-5 pt-6 pb-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80">
+      <div className="px-5 pb-4 safe-top-sidebar flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80">
         <div>
           <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-wider leading-none">
             {departmentCode}

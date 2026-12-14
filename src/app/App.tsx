@@ -150,7 +150,7 @@ function HeaderCloudSyncIndicator({
     return (
       <button
         onClick={openAuthModal}
-        className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition-colors shadow-sm"
+        className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition-colors shadow-sm"
         title="Đăng nhập để đồng bộ Realtime qua Google Cloud Firestore"
       >
         <Cloud size={13} className="text-slate-400" />
@@ -171,7 +171,7 @@ function HeaderCloudSyncIndicator({
     <button
       onClick={() => firebaseAuth.syncNow()}
       disabled={firebaseAuth.isSyncing}
-      className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full transition-all shadow-sm ${
+      className={`flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full transition-all shadow-sm ${
         firebaseAuth.isSyncing
           ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
           : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/15'
@@ -554,7 +554,7 @@ export default function App() {
           {/* Main Area */}
           <main className="flex-1 flex flex-col h-full relative overflow-hidden">
             {/* Top Navigation Bar */}
-            <header className="px-4 py-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+            <header className="px-3 sm:px-6 pb-3 safe-top-header shrink-0 flex items-center justify-between gap-2 sticky top-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
               <div className="flex items-center gap-2.5 sm:gap-3">
                 <button
                   onClick={() => setMobileSidebarOpen(true)}
@@ -578,7 +578,7 @@ export default function App() {
                 {/* Search Bar */}
                 <button
                   onClick={() => setGlobalSearchOpen(true)}
-                  className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-500 px-3.5 py-1.5 rounded-full text-xs transition-colors"
+                  className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-500 p-2 sm:px-3.5 sm:py-1.5 rounded-full text-xs transition-colors"
                 >
                   <Search size={14} className="flex-shrink-0" />
                   <span className="hidden sm:inline font-medium">Tìm kiếm nhanh...</span>
@@ -681,7 +681,7 @@ export default function App() {
 
             {/* Content Scroll Container */}
             <div
-              className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 relative z-20"
+              className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 safe-bottom-scroll relative z-20"
               id="scroll-container"
             >
               <div key={syncRevision} className="max-w-7xl mx-auto">{renderPage()}</div>
