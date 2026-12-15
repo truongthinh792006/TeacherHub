@@ -11,13 +11,61 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { initialMembers, initialDepartmentSettings } from '../../lib/mockData';
+import {
+  DepartmentSettings,
+  DepartmentTask,
+  LessonEvaluationRecord,
+  Member,
+  TeachingAssignment,
+} from '../../types';
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) return JSON.parse(raw) as T;
+  } catch {
+    // ignore
+  }
+  return fallback;
+}
 
 export function ReportsPage() {
   const [reportPeriod, setReportPeriod] = useState<'month' | 'semester1' | 'yearly'>('month');
   const [reportMonth, setReportMonth] = useState('Tháng 9/2026');
+  const [recommendations, setRecommendations] = useState<string>(
+    'Đề xuất nhà trường nâng cấp đường truyền Internet cáp quang cho phòng máy số 2 để phục vụ kiểm tra trực tuyến.',
+  );
 
-  const deptSettings = initialDepartmentSettings;
-  const members = initialMembers;
+  const deptSettings = readJson<DepartmentSettings>('tocm_department_settings', initialDepartmentSettings);
+  const members = readJson<Member[]>('tocm_members', initialMembers);
+  const assignments = readJson<TeachingAssignment[]>('tocm_teaching_assignments', []);
+  const tasks = readJson<DepartmentTask[]>('tocm_department_tasks', []);
+  const lessonPlans = readJson<Array<{ status: string }>>('tocm_lesson_plans_5512', []);
+  const evaluations = readJson<LessonEvaluationRecord[]>('tocm_evaluations_5555', []);
+
+  const leaderCount = members.filter((m) => m.role === 'to_truong').length;
+  const deputyCount = members.filter((m) => m.role === 'to_pho').length;
+  const teacherCount = members.filter((m) => m.role === 'giao_vien').length;
+
+  const totalAssignedPeriods = assignments.reduce((acc, a) => acc + (Number(a.periodsPerWeek) || 0), 0);
+  const avgPeriods = members.length > 0 && totalAssignedPeriods > 0
+    ? (totalAssignedPeriods / members.length).toFixed(1)
+    : String(deptSettings.standardPeriodsPerWeek || 17);
+
+  const approvedPlans = lessonPlans.filter((p) => p.status === 'DA_DUYET').length;
+  const approvedRate = lessonPlans.length > 0 ? Math.round((approvedPlans / lessonPlans.length) * 100) : 100;
+
+  const gioiEvals = evaluations.filter((e) => e.rating === 'GIOI').length;
+  const gioiRate = evaluations.length > 0 ? Math.round((gioiEvals / evaluations.length) * 100) : 100;
+
+  const completedTasks = tasks.filter((t) => t.status === 'Hoàn thành').length;
+
+  const periodLabel =
+    reportPeriod === 'month'
+      ? reportMonth
+      : reportPeriod === 'semester1'
+      ? `Sơ kết Học kỳ 1 năm học ${deptSettings.currentSchoolYear}`
+      : `Tổng kết Năm học ${deptSettings.currentSchoolYear}`;
 
   const handleExportWord = () => {
     // Generate styled HTML document exportable to MS Word (.doc)
@@ -49,17 +97,17 @@ export function ReportsPage() {
         </div>
         <hr style="width: 150px; margin: 10px auto;" />
         <h2>BÁO CÁO CÔNG TÁC CHUYÊN MÔN</h2>
-        <h3>Thời gian: ${reportPeriod === 'month' ? reportMonth : 'Học kỳ 1 năm học ' + deptSettings.currentSchoolYear}</h3>
+        <h3>Thời gian: ${periodLabel}</h3>
         
         <p><strong>I. TÌNH HÌNH ĐỘI NGŨ</strong></p>
-        <p>- Tổng số giáo viên trong tổ: ${members.length} đồng chí.</p>
-        <p>- Định mức tiết chuẩn áp dụng: ${deptSettings.standardPeriodsPerWeek} tiết/tuần.</p>
+        <p>- Tổng số giáo viên trong tổ: ${members.length} đồng chí (${leaderCount} Tổ trưởng, ${deputyCount} Tổ phó, ${teacherCount} Giáo viên).</p>
+        <p>- Định mức tiết chuẩn áp dụng: ${deptSettings.standardPeriodsPerWeek} tiết/tuần (Trung bình thực tế: ${avgPeriods} tiết/tuần).</p>
         
         <p><strong>II. KẾT QUẢ THỰC HIỆN NHIỆM VỤ</strong></p>
-        <p>1. Công tác giảng dạy & thực hiện chương trình GDPT 2018: 100% giáo viên hoàn thành đúng tiến độ.</p>
-        <p>2. Kế hoạch bài dạy (Giáo án 5512): Đã duyệt 100% giáo án trước khi lên lớp.</p>
-        <p>3. Sinh hoạt chuyên môn theo nghiên cứu bài học: Đã tổ chức 02 buổi sinh hoạt chuyên đề hiệu quả.</p>
-        <p>4. Công tác kiểm tra & đánh giá: Chuẩn bị đầy đủ ma trận và đề kiểm tra định kỳ.</p>
+        <p>1. Nhiệm vụ chuyên môn của tổ: Đã hoàn thành ${completedTasks}/${tasks.length} công việc được giao.</p>
+        <p>2. Kế hoạch bài dạy (Giáo án 5512): Đã duyệt ${approvedPlans}/${lessonPlans.length} giáo án (${approvedRate}%).</p>
+        <p>3. Thao giảng & dự giờ (CV 5555): ${evaluations.length} tiết dự giờ, tỷ lệ xếp loại Giỏi đạt ${gioiRate}%.</p>
+        <p>4. Kiến nghị & đề xuất: ${recommendations}</p>
 
         <p><strong>III. PHÂN CÔNG GIẢNG DẠY</strong></p>
         <table>
@@ -171,37 +219,49 @@ export function ReportsPage() {
       </div>
 
       {/* Period Selector */}
-      <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl gap-1 w-fit">
-        <button
-          onClick={() => setReportPeriod('month')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            reportPeriod === 'month'
-              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          Báo cáo Tháng
-        </button>
-        <button
-          onClick={() => setReportPeriod('semester1')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            reportPeriod === 'semester1'
-              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          Sơ kết Học kỳ 1
-        </button>
-        <button
-          onClick={() => setReportPeriod('yearly')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            reportPeriod === 'yearly'
-              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          Tổng kết Năm học
-        </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl gap-1 w-fit">
+          <button
+            onClick={() => setReportPeriod('month')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              reportPeriod === 'month'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            Báo cáo Tháng
+          </button>
+          <button
+            onClick={() => setReportPeriod('semester1')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              reportPeriod === 'semester1'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            Sơ kết Học kỳ 1
+          </button>
+          <button
+            onClick={() => setReportPeriod('yearly')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              reportPeriod === 'yearly'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            Tổng kết Năm học
+          </button>
+        </div>
+
+        {reportPeriod === 'month' && (
+          <input
+            type="text"
+            value={reportMonth}
+            onChange={(e) => setReportMonth(e.target.value)}
+            placeholder="Tháng .../2026"
+            className="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-semibold text-slate-700 dark:text-slate-200"
+          />
+        )}
       </div>
 
       {/* Summary Stat Cards */}
@@ -209,25 +269,31 @@ export function ReportsPage() {
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-1">
           <p className="text-xs text-slate-500 font-medium">Giáo viên trong tổ</p>
           <p className="text-2xl font-black text-slate-900 dark:text-white">{members.length}</p>
-          <p className="text-[11px] text-slate-400">100% đạt chuẩn đào tạo</p>
+          <p className="text-[11px] text-slate-400">
+            {leaderCount} Tổ trưởng • {deputyCount} Tổ phó • {teacherCount} GV
+          </p>
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-1">
           <p className="text-xs text-slate-500 font-medium">Tiết dạy / tuần trung bình</p>
-          <p className="text-2xl font-black text-emerald-600">17.3 tiết</p>
-          <p className="text-[11px] text-slate-400">Định mức chuẩn: 19 tiết</p>
+          <p className="text-2xl font-black text-emerald-600">{avgPeriods} tiết</p>
+          <p className="text-[11px] text-slate-400">Định mức chuẩn: {deptSettings.standardPeriodsPerWeek} tiết</p>
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-1">
           <p className="text-xs text-slate-500 font-medium">Kế hoạch bài dạy đã duyệt</p>
-          <p className="text-2xl font-black text-blue-600">100%</p>
-          <p className="text-[11px] text-slate-400">Soạn theo CV 5512</p>
+          <p className="text-2xl font-black text-blue-600">{approvedRate}%</p>
+          <p className="text-[11px] text-slate-400">
+            {approvedPlans}/{lessonPlans.length} giáo án theo CV 5512
+          </p>
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-1">
           <p className="text-xs text-slate-500 font-medium">Tiết dạy thao giảng xếp Giỏi</p>
-          <p className="text-2xl font-black text-amber-600">100%</p>
-          <p className="text-[11px] text-slate-400">Đánh giá theo CV 5555</p>
+          <p className="text-2xl font-black text-amber-600">{gioiRate}%</p>
+          <p className="text-[11px] text-slate-400">
+            {gioiEvals}/{evaluations.length} phiếu đánh giá CV 5555
+          </p>
         </div>
       </div>
 
@@ -241,7 +307,7 @@ export function ReportsPage() {
             BÁO CÁO CÔNG TÁC CHUYÊN MÔN ĐỊNH KỲ
           </h2>
           <p className="text-xs text-slate-400">
-            Kỳ báo cáo: {reportPeriod === 'month' ? reportMonth : 'Học kỳ 1'}
+            Kỳ báo cáo: {periodLabel}
           </p>
         </div>
 
@@ -249,7 +315,7 @@ export function ReportsPage() {
           <div>
             <h3 className="font-bold text-slate-900 dark:text-white text-sm">I. Tình hình đội ngũ giáo viên</h3>
             <p className="pt-1">
-              - Tổng số thành viên trong tổ: <strong>{members.length} đồng chí</strong> (01 Tổ trưởng, 01 Tổ phó, 01 Giáo viên).
+              - Tổng số thành viên trong tổ: <strong>{members.length} đồng chí</strong> ({leaderCount} Tổ trưởng, {deputyCount} Tổ phó, {teacherCount} Giáo viên).
             </p>
             <p>- Phân bổ công tác tại: {deptSettings.campuses.join(', ')}.</p>
           </div>
@@ -257,21 +323,24 @@ export function ReportsPage() {
           <div>
             <h3 className="font-bold text-slate-900 dark:text-white text-sm">II. Thực hiện quy chế chuyên môn</h3>
             <p className="pt-1">
-              - 100% giáo viên thực hiện đúng phân phối chương trình môn Tin học theo định hướng GDPT 2018.
+              - Công việc tổ chuyên môn: Đã hoàn thành <strong>{completedTasks}/{tasks.length}</strong> nhiệm vụ được giao.
             </p>
             <p>
-              - Hồ sơ sổ sách, kế hoạch giáo dục, kế hoạch bài dạy được kiểm tra và ký duyệt đúng quy định trước ngày lên lớp.
+              - Kế hoạch bài dạy (CV 5512): Đã phê duyệt <strong>{approvedPlans}/{lessonPlans.length}</strong> giáo án ({approvedRate}%).
             </p>
             <p>
-              - Duy trì phòng máy tính số 1 và số 2 hoạt động ổn định, đảm bảo 100% học sinh được thực hành trên máy tính.
+              - Dự giờ, thao giảng (CV 5555): Đã đánh giá <strong>{evaluations.length}</strong> tiết dạy, xếp loại Giỏi đạt <strong>{gioiRate}%</strong>.
             </p>
           </div>
 
           <div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-sm">III. Kiến nghị & Đề xuất</h3>
-            <p className="pt-1">
-              - Đề xuất nhà trường nâng cấp đường truyền Internet cáp quang cho phòng máy số 2 để phục vụ kiểm tra trực tuyến.
-            </p>
+            <h3 className="font-bold text-slate-900 dark:text-white text-sm mb-1.5">III. Kiến nghị & Đề xuất (có thể chỉnh sửa trước khi xuất Word)</h3>
+            <textarea
+              rows={2}
+              value={recommendations}
+              onChange={(e) => setRecommendations(e.target.value)}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500"
+            />
           </div>
         </div>
 
