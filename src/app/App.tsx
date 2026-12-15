@@ -397,8 +397,10 @@ export default function App() {
         return <CurriculumPage key="thao-giang" initialTab="thao-giang" />;
 
       case 'thi-dua-bang-diem':
+        return <KPIPage key="bang-diem" initialTab="bang-diem" />;
+
       case 'thi-dua-xep-loai':
-        return <KPIPage />;
+        return <KPIPage key="xep-loai" initialTab="xep-loai" />;
 
       case 'ho-so-so-sach':
         return <DepartmentDocsPage key="SO_HOP" initialCategory="SO_HOP" />;

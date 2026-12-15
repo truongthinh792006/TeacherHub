@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Trophy,
   Award,
@@ -31,23 +31,32 @@ export interface KPILogEntry {
   date: string;
 }
 
-export function KPIPage() {
-  const { isLeader, canManage, currentUser } = useAppContext();
+export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem' | 'xep-loai' }) {
+  const { canManage } = useAppContext();
+  const [activeTab, setActiveTab] = useState<'bang-diem' | 'xep-loai'>(initialTab);
   const [selectedMonth, setSelectedMonth] = useState<string>('Tháng 9/2026');
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  const membersList = (() => {
+    try {
+      const saved = localStorage.getItem('tocm_members');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return initialMembers;
+  })();
 
   const [kpiLogs, setKpiLogs] = useState<KPILogEntry[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_KPI_RECORDS);
-      if (saved) {
-        const cleaned = saved
-          .replace(/Nguyễn Trường Thịnh/g, 'Bùi Thị Yến Nhi')
-          .replace(/Trường Thịnh/g, 'Bùi Thị Yến Nhi')
-          .replace(/Trần Thị Mai Lan/g, 'Bùi Thị Kiều Oanh')
-          .replace(/Mai Lan/g, 'Bùi Thị Kiều Oanh')
-          .replace(/Lê Hoàng Nam/g, 'Đặng Thị Thúy Giang')
-          .replace(/Hoàng Nam/g, 'Đặng Thị Thúy Giang');
-        return JSON.parse(cleaned);
-      }
+      if (saved) return JSON.parse(saved);
     } catch (e) {
       console.error(e);
     }
@@ -136,7 +145,7 @@ export function KPIPage() {
   };
 
   // Calculate scores per teacher (Base score = 100)
-  const teacherScores = initialMembers.map((member) => {
+  const teacherScores = membersList.map((member) => {
     const logs = kpiLogs.filter((l) => l.teacherId === member.id);
     const plusPoints = logs
       .filter((l) => l.type === 'PLUS')
@@ -194,11 +203,81 @@ export function KPIPage() {
               className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
             >
               <Plus size={14} />
-              <span>+ Ghi nhận Điểm thi đua</span>
+              <span>Ghi nhận Điểm thi đua</span>
             </button>
           )}
         </div>
       </div>
+
+      {/* Sub-tabs */}
+      <div className="flex bg-slate-100 dark:bg-slate-800/70 p-1 rounded-xl gap-1 w-fit">
+        <button
+          onClick={() => setActiveTab('bang-diem')}
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            activeTab === 'bang-diem'
+              ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+          }`}
+        >
+          Bảng điểm thi đua
+        </button>
+        <button
+          onClick={() => setActiveTab('xep-loai')}
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            activeTab === 'xep-loai'
+              ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+          }`}
+        >
+          Đánh giá & Xếp loại
+        </button>
+      </div>
+
+      {activeTab === 'xep-loai' && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800 uppercase text-[11px]">
+                <tr>
+                  <th className="py-3 px-4 text-center w-16">Hạng</th>
+                  <th className="py-3 px-4">Giáo viên</th>
+                  <th className="py-3 px-4 text-center">Điểm gốc</th>
+                  <th className="py-3 px-4 text-center">Cộng</th>
+                  <th className="py-3 px-4 text-center">Trừ</th>
+                  <th className="py-3 px-4 text-center">Tổng điểm</th>
+                  <th className="py-3 px-4">Xếp loại thi đua</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {teacherScores.map((item, idx) => (
+                  <tr key={item.member.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td className="py-3 px-4 text-center font-black text-slate-900 dark:text-white">#{idx + 1}</td>
+                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">{item.member.name}</td>
+                    <td className="py-3 px-4 text-center text-slate-500">100</td>
+                    <td className="py-3 px-4 text-center font-semibold text-emerald-600">+{item.plusPoints}</td>
+                    <td className="py-3 px-4 text-center font-semibold text-rose-600">-{item.minusPoints}</td>
+                    <td className="py-3 px-4 text-center font-black text-indigo-600 dark:text-indigo-400">{item.totalScore}</td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                          item.rank === 'Hoàn thành Xuất sắc'
+                            ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300'
+                            : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                        }`}
+                      >
+                        {item.rank}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'bang-diem' && (
+        <>
 
       {/* Top 3 Emulation Ranking Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -300,6 +379,8 @@ export function KPIPage() {
           ))}
         </div>
       </div>
+        </>
+      )}
 
       {/* Modal: Ghi nhận điểm thi đua */}
       {isModalOpen && (
