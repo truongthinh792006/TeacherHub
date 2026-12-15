@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   LayoutGrid,
   Bell,
@@ -56,6 +56,62 @@ export function Sidebar({
   const [docsOpen, setDocsOpen] = useState<boolean>(
     ['ho-so-so-sach', 'ho-so-kiem-tra', 'ho-so-tai-lieu-chung'].includes(activeTab),
   );
+  const [badgeTick, setBadgeTick] = useState(0);
+
+  useEffect(() => {
+    if (activeTab === 'thong-bao') {
+      try {
+        localStorage.setItem('tocm_ann_last_seen', String(Date.now()));
+      } catch {
+        // ignore
+      }
+    }
+    setBadgeTick((t) => t + 1);
+  }, [activeTab]);
+
+  useEffect(() => {
+    const onStorageChange = () => setBadgeTick((t) => t + 1);
+    window.addEventListener('thp_storage_changed', onStorageChange);
+    return () => window.removeEventListener('thp_storage_changed', onStorageChange);
+  }, []);
+
+  const { unreadAnnCount, pendingTasksCount, pendingPlansCount, pendingDocsCount } = React.useMemo(() => {
+    void badgeTick;
+    const readArr = <T,>(key: string): T[] => {
+      try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    };
+
+    const lastSeen = Number(localStorage.getItem('tocm_ann_last_seen') || 0);
+    const anns = readArr<{ createdAt?: number | string }>('tocm_announcements');
+    const unreadAnn = activeTab === 'thong-bao'
+      ? 0
+      : anns.filter((a) => {
+          const ts = typeof a.createdAt === 'number' ? a.createdAt : new Date(a.createdAt || 0).getTime();
+          return ts > lastSeen;
+        }).length;
+
+    const tasks = readArr<{ status?: string }>('tocm_department_tasks');
+    const pendingTasks = tasks.filter((t) => t.status !== 'Hoàn thành').length;
+
+    const plans = readArr<{ status?: string }>('tocm_lesson_plans_5512');
+    const pendingPlans = plans.filter((p) => p.status === 'CHO_DUYET').length;
+
+    const docs = readArr<{ status?: string }>('tocm_department_documents');
+    const pendingDocs = docs.filter((d) => d.status === 'CHO_DUYET').length;
+
+    return {
+      unreadAnnCount: unreadAnn,
+      pendingTasksCount: pendingTasks,
+      pendingPlansCount: pendingPlans,
+      pendingDocsCount: pendingDocs,
+    };
+  }, [badgeTick, activeTab]);
 
   const handleItemClick = (id: string) => {
     onSelectTab(id);
@@ -122,9 +178,11 @@ export function Sidebar({
             <Bell size={18} className="flex-shrink-0" />
             <span className="truncate">Thông báo</span>
           </div>
-          <span className="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
-            MỚI
-          </span>
+          {unreadAnnCount > 0 && (
+            <span className="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-sm">
+              {unreadAnnCount}
+            </span>
+          )}
         </button>
 
         {/* 3. Phân công */}
@@ -139,10 +197,17 @@ export function Sidebar({
         {/* 4. Công việc */}
         <button
           onClick={() => handleItemClick('cong-viec')}
-          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150 ${itemClass(activeTab === 'cong-viec')}`}
+          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150 ${itemClass(activeTab === 'cong-viec')}`}
         >
-          <CheckSquare size={18} className="flex-shrink-0" />
-          <span className="truncate">Công việc</span>
+          <div className="flex items-center gap-3 truncate">
+            <CheckSquare size={18} className="flex-shrink-0" />
+            <span className="truncate">Công việc</span>
+          </div>
+          {pendingTasksCount > 0 && (
+            <span className="bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+              {pendingTasksCount}
+            </span>
+          )}
         </button>
 
         {/* 5. Nhân sự (Collapsible) */}
@@ -191,7 +256,9 @@ export function Sidebar({
             <div className="flex items-center gap-3 truncate relative">
               <div className="relative">
                 <TrendingUp size={18} className="flex-shrink-0" />
-                <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full" />
+                {pendingPlansCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full" />
+                )}
               </div>
               <span className="truncate">Chuyên môn</span>
             </div>
@@ -270,7 +337,9 @@ export function Sidebar({
             <div className="flex items-center gap-3 truncate relative">
               <div className="relative">
                 <FolderOpen size={18} className="flex-shrink-0" />
-                <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full" />
+                {pendingDocsCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full" />
+                )}
               </div>
               <span className="truncate">Hồ sơ & Tài liệu</span>
             </div>
