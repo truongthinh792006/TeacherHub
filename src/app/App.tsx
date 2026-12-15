@@ -388,27 +388,27 @@ export default function App() {
 
       case 'chuyen-mon-khgd':
       case 'ppct':
-        return <CurriculumPage initialTab="khgd" />;
+        return <CurriculumPage key="khgd" initialTab="khgd" />;
 
       case 'chuyen-mon-giao-an':
-        return <CurriculumPage initialTab="giao-an" />;
+        return <CurriculumPage key="giao-an" initialTab="giao-an" />;
 
       case 'chuyen-mon-thao-giang':
-        return <CurriculumPage initialTab="thao-giang" />;
+        return <CurriculumPage key="thao-giang" initialTab="thao-giang" />;
 
       case 'thi-dua-bang-diem':
       case 'thi-dua-xep-loai':
         return <KPIPage />;
 
       case 'ho-so-so-sach':
-        return <DepartmentDocsPage initialCategory="SO_HOP" />;
+        return <DepartmentDocsPage key="SO_HOP" initialCategory="SO_HOP" />;
 
       case 'ho-so-kiem-tra':
-        return <DepartmentDocsPage initialCategory="KE_HOACH" />;
+        return <DepartmentDocsPage key="KE_HOACH" initialCategory="KE_HOACH" />;
 
       case 'ho-so-tai-lieu-chung':
       case 'docs':
-        return <DepartmentDocsPage initialCategory="all" />;
+        return <DepartmentDocsPage key="all" initialCategory="all" />;
 
       case 'bao-cao':
         return <ReportsPage />;
