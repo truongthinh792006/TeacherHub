@@ -154,10 +154,7 @@ export function useFirebaseAuthSync({
       personalRef,
       (docSnap) => {
         if (docSnap.metadata.hasPendingWrites) return;
-        if (isInitialPersonalSnapshotRef.current) {
-          isInitialPersonalSnapshotRef.current = false;
-          return;
-        }
+        isInitialPersonalSnapshotRef.current = false;
         if (!docSnap.exists()) return;
 
         const data = docSnap.data();
@@ -196,14 +193,12 @@ export function useFirebaseAuthSync({
       sharedRef,
       (docSnap) => {
         if (docSnap.metadata.hasPendingWrites) return;
-        if (isInitialSharedSnapshotRef.current) {
-          isInitialSharedSnapshotRef.current = false;
-          return;
-        }
+        const isInitial = isInitialSharedSnapshotRef.current;
+        isInitialSharedSnapshotRef.current = false;
         if (!docSnap.exists()) return;
 
         const data = docSnap.data();
-        if (data.lastUpdatedBySession && data.lastUpdatedBySession === mySessionId) {
+        if (!isInitial && data.lastUpdatedBySession && data.lastUpdatedBySession === mySessionId) {
           return;
         }
 
@@ -220,7 +215,7 @@ export function useFirebaseAuthSync({
           lastAppliedSharedTsRef.current = remoteTime;
           const updater = data.userName || data.userEmail || 'thành viên khác';
           FirebaseService.downloadSharedFromCloud(currentUser, {
-            createSnapshot: true,
+            createSnapshot: !isInitial,
             skipIfUnchanged: true,
             snapshotReason: `Snapshot tự động trước khi nhận cập nhật Tổ chuyên môn từ ${updater}`,
           })
@@ -228,17 +223,19 @@ export function useFirebaseAuthSync({
               if (!ok) return;
               setLastSyncedAt(new Date(Math.max(Date.now(), remoteTime)).toISOString());
               if (onDataRestoredRef.current) onDataRestoredRef.current();
-              setNotifications((prev) => [
-                {
-                  id: `sync-${remoteTime}-${Math.random().toString(36).slice(2, 6)}`,
-                  title: 'Cập nhật Tổ chuyên môn',
-                  message: `${updater} vừa cập nhật dữ liệu chung của Tổ.`,
-                  updater,
-                  timestamp: Date.now(),
-                  read: false,
-                },
-                ...prev.slice(0, 19),
-              ]);
+              if (!isInitial) {
+                setNotifications((prev) => [
+                  {
+                    id: `sync-${remoteTime}-${Math.random().toString(36).slice(2, 6)}`,
+                    title: 'Cập nhật Tổ chuyên môn',
+                    message: `${updater} vừa cập nhật dữ liệu chung của Tổ.`,
+                    updater,
+                    timestamp: Date.now(),
+                    read: false,
+                  },
+                  ...prev.slice(0, 19),
+                ]);
+              }
             })
             .catch((err) => console.error('[Shared Realtime Sync Error]', err))
             .finally(() => {
