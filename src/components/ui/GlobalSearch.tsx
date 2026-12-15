@@ -51,6 +51,106 @@ export function GlobalSearch() {
     const lowerTerm = searchTerm.toLowerCase();
     const res: SearchResultItem[] = [];
 
+    const readArr = <T,>(key: string): T[] => {
+      try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    };
+
+    // 1. Thông báo Tổ chuyên môn
+    readArr<{ id: string; title: string; content: string; type: string }>('tocm_announcements')
+      .filter(
+        (a) =>
+          a.title?.toLowerCase().includes(lowerTerm) ||
+          a.content?.toLowerCase().includes(lowerTerm),
+      )
+      .forEach((a) =>
+        res.push({
+          id: a.id,
+          type: 'Thông báo',
+          icon: Briefcase,
+          title: a.title,
+          desc: a.type,
+          tab: 'thong-bao',
+        }),
+      );
+
+    // 2. Công việc Tổ chuyên môn
+    readArr<{ id: string; title: string; dueDate: string; leaderName: string }>('tocm_department_tasks')
+      .filter(
+        (t) =>
+          t.title?.toLowerCase().includes(lowerTerm) ||
+          t.leaderName?.toLowerCase().includes(lowerTerm),
+      )
+      .forEach((t) =>
+        res.push({
+          id: t.id,
+          type: 'Công việc tổ',
+          icon: CheckSquare,
+          title: t.title,
+          desc: `${t.leaderName || ''} • Hạn ${t.dueDate || ''}`,
+          tab: 'cong-viec',
+        }),
+      );
+
+    // 3. Tổ viên / Giáo viên
+    readArr<{ id: string; name: string; email: string; subject: string }>('tocm_members')
+      .filter(
+        (m) =>
+          m.name?.toLowerCase().includes(lowerTerm) ||
+          m.email?.toLowerCase().includes(lowerTerm),
+      )
+      .forEach((m) =>
+        res.push({
+          id: m.id,
+          type: 'Giáo viên',
+          icon: Users,
+          title: m.name,
+          desc: `${m.subject || 'Tin học'} • ${m.email || ''}`,
+          tab: 'nhan-su-to-vien',
+        }),
+      );
+
+    // 4. Giáo án 5512
+    readArr<{ id: string; title: string; teacherName: string; grade: string }>('tocm_lesson_plans_5512')
+      .filter(
+        (s) =>
+          s.title?.toLowerCase().includes(lowerTerm) ||
+          s.teacherName?.toLowerCase().includes(lowerTerm),
+      )
+      .forEach((s) =>
+        res.push({
+          id: s.id,
+          type: 'Giáo án 5512',
+          icon: BookOpen,
+          title: s.title,
+          desc: `Khối ${s.grade} • ${s.teacherName}`,
+          tab: 'chuyen-mon-giao-an',
+        }),
+      );
+
+    // 5. Hồ sơ & Tài liệu tổ
+    readArr<{ id: string; title: string; category: string; uploaderName: string }>('tocm_department_documents')
+      .filter(
+        (d) =>
+          d.title?.toLowerCase().includes(lowerTerm) ||
+          d.uploaderName?.toLowerCase().includes(lowerTerm),
+      )
+      .forEach((d) =>
+        res.push({
+          id: d.id,
+          type: 'Hồ sơ & Tài liệu',
+          icon: FolderOpen,
+          title: d.title,
+          desc: d.uploaderName || d.category || '',
+          tab: 'ho-so-tai-lieu-chung',
+        }),
+      );
+
     tasksCtrl.data
       .filter((t) => t.title.toLowerCase().includes(lowerTerm))
       .forEach((t) =>
@@ -212,6 +312,7 @@ export function GlobalSearch() {
     return res.slice(0, 15);
   }, [
     searchTerm,
+    globalSearchOpen,
     tasksCtrl.data,
     ppctCtrl.data,
     departmentCtrl.data,
@@ -238,7 +339,7 @@ export function GlobalSearch() {
           <input
             ref={inputRef}
             type="text"
-            placeholder="Tìm kiếm công việc, bài học, prompt, học sinh..."
+            placeholder="Tìm kiếm thông báo, công việc, giáo viên, giáo án, tài liệu..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="flex-1 bg-transparent text-base text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 min-h-[40px]"

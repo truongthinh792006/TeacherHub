@@ -503,7 +503,7 @@ export default function App() {
               userRoleTitle={userRoleTitle}
               onOpenGuide={() => setGuideModalOpen(true)}
               onOpenProfile={() => setProfileModalOpen(true)}
-              onOpenSettings={() => setSettingsModalOpen(true)}
+              onOpenSettings={() => setActiveTab('cai-dat')}
               onOpenChangePassword={() => setChangePasswordModalOpen(true)}
               onLogout={handleLogout}
             />
@@ -536,7 +536,7 @@ export default function App() {
                     setMobileSidebarOpen(false);
                   }}
                   onOpenSettings={() => {
-                    setSettingsModalOpen(true);
+                    setActiveTab('cai-dat');
                     setMobileSidebarOpen(false);
                   }}
                   onOpenChangePassword={() => {

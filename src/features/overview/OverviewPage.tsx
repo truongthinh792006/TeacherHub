@@ -13,6 +13,17 @@ import {
 } from 'lucide-react';
 import { useAppContext } from '../../app/AppContext';
 import { initialMembers, initialDepartmentTasks } from '../../lib/mockData';
+import { DepartmentTask, Member } from '../../types';
+
+function readLocal<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) return JSON.parse(raw) as T;
+  } catch {
+    // ignore
+  }
+  return fallback;
+}
 
 export interface OverviewPageProps {
   onNavigateTab?: (tabId: string) => void;
@@ -41,10 +52,20 @@ export function OverviewPage({
     }
   };
 
-  // Dynamic calculations
-  const membersCount = initialMembers.length || 1;
-  const tasks = initialDepartmentTasks || [];
+  // Live calculations from localStorage (fallback to initial mock data only if missing)
+  const members = readLocal<Member[]>('tocm_members', initialMembers);
+  const membersCount = members.length || 1;
+  const tasks = readLocal<DepartmentTask[]>('tocm_department_tasks', initialDepartmentTasks);
+  const lessonPlans = readLocal<Array<{ status: string }>>('tocm_lesson_plans_5512', []);
+  const kpiLogs = readLocal<Array<{ teacherId: string; type: 'PLUS' | 'MINUS'; points: number }>>(
+    'tocm_kpi_records',
+    [],
+  );
+
   const completedTasksCount = tasks.filter((t) => t.status === 'Hoàn thành').length;
+  const inProgressTasksCount = tasks.filter((t) => t.status === 'Đang thực hiện').length;
+  const notStartedTasksCount = tasks.filter((t) => t.status === 'Chưa bắt đầu').length;
+  const waitingTasksCount = tasks.filter((t) => t.status === 'Chờ duyệt sản phẩm').length;
   const completionRate = tasks.length > 0 ? Math.round((completedTasksCount / tasks.length) * 100) : 0;
 
   const overdueTasksCount = tasks.filter((t) => {
@@ -53,8 +74,19 @@ export function OverviewPage({
     return due < Date.now();
   }).length;
 
-  const pendingApprovalCount = tasks.filter((t) => t.status === 'Chờ duyệt sản phẩm').length;
+  const pendingPlansCount = lessonPlans.filter((p) => p.status === 'CHO_DUYET').length;
+  const pendingApprovalCount = waitingTasksCount + pendingPlansCount;
   const urgentTasks = tasks.filter((t) => t.priority === 'Khẩn cấp' && t.status !== 'Hoàn thành');
+
+  const topKpiMembers = [...members]
+    .map((m) => {
+      const mLogs = kpiLogs.filter((l) => l.teacherId === m.id);
+      const plus = mLogs.filter((l) => l.type === 'PLUS').reduce((s, l) => s + l.points, 0);
+      const minus = mLogs.filter((l) => l.type === 'MINUS').reduce((s, l) => s + l.points, 0);
+      return { member: m, score: 100 + plus - minus };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
 
   return (
     <div className="space-y-6 font-sans pb-12">
@@ -160,7 +192,10 @@ export function OverviewPage({
         </div>
 
         {/* Card 3: Tài liệu chờ duyệt */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-center justify-between">
+        <div
+          onClick={() => handleNav(pendingPlansCount > 0 ? 'chuyen-mon-giao-an' : 'cong-viec')}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-center justify-between cursor-pointer hover:border-slate-300 dark:hover:border-slate-700 transition-all group"
+        >
           <div className="space-y-1">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Tài liệu chờ duyệt
@@ -215,11 +250,35 @@ export function OverviewPage({
             </button>
           </div>
 
-          <div className="py-10 flex flex-col items-center justify-center text-center">
-            <p className="text-xs text-slate-400 font-normal">
-              Chưa có công việc nào để vẽ biểu đồ.
-            </p>
-          </div>
+          {tasks.length === 0 ? (
+            <div className="py-10 flex flex-col items-center justify-center text-center">
+              <p className="text-xs text-slate-400 font-normal">
+                Chưa có công việc nào để vẽ biểu đồ.
+              </p>
+            </div>
+          ) : (
+            <div className="py-4 space-y-3">
+              {[
+                { label: 'Hoàn thành', count: completedTasksCount, color: 'bg-emerald-500' },
+                { label: 'Chờ duyệt sản phẩm', count: waitingTasksCount, color: 'bg-amber-500' },
+                { label: 'Đang thực hiện', count: inProgressTasksCount, color: 'bg-indigo-500' },
+                { label: 'Chưa bắt đầu', count: notStartedTasksCount, color: 'bg-slate-400' },
+              ].map((row) => {
+                const pct = tasks.length > 0 ? Math.round((row.count / tasks.length) * 100) : 0;
+                return (
+                  <div key={row.label} className="space-y-1 text-xs">
+                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                      <span className="font-medium">{row.label}</span>
+                      <span className="font-bold">{row.count} ({pct}%)</span>
+                    </div>
+                    <div className="h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div className={`h-full ${row.color} rounded-full transition-all`} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Panel 2: Điểm thi đua nổi bật */}
@@ -240,11 +299,43 @@ export function OverviewPage({
             </button>
           </div>
 
-          <div className="py-10 flex flex-col items-center justify-center text-center">
-            <p className="text-xs text-slate-400 font-normal">
-              Chưa có điểm thi đua nào để vẽ biểu đồ.
-            </p>
-          </div>
+          {topKpiMembers.length === 0 ? (
+            <div className="py-10 flex flex-col items-center justify-center text-center">
+              <p className="text-xs text-slate-400 font-normal">
+                Chưa có điểm thi đua nào để vẽ biểu đồ.
+              </p>
+            </div>
+          ) : (
+            <div className="py-3 space-y-2.5">
+              {topKpiMembers.map((entry, idx) => (
+                <div
+                  key={entry.member.id}
+                  onClick={() => handleNav('thi-dua-bang-diem')}
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`w-6 h-6 rounded-full flex items-center justify-center font-black text-[11px] ${
+                        idx === 0
+                          ? 'bg-amber-400 text-slate-950'
+                          : idx === 1
+                          ? 'bg-slate-300 text-slate-900'
+                          : 'bg-amber-700 text-white'
+                      }`}
+                    >
+                      #{idx + 1}
+                    </span>
+                    <span className="font-bold text-slate-800 dark:text-slate-100">
+                      {entry.member.name}
+                    </span>
+                  </div>
+                  <span className="font-black text-indigo-600 dark:text-indigo-400">
+                    {entry.score}đ
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
