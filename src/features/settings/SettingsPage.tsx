@@ -321,27 +321,29 @@ export function SettingsPage() {
                 </div>
               </div>
 
-              {/* Secondary Actions: Manual Cloud Overrides */}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={() => firebaseAuth.forceUpload()}
-                  disabled={firebaseAuth.isSyncing}
-                  className="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-colors border border-slate-200/60 dark:border-slate-700/60"
-                  title="Đẩy đè toàn bộ dữ liệu máy hiện tại lên Cloud"
-                >
-                  <CloudUpload size={14} className="text-amber-500" />
-                  <span>Tải lên Cloud (Upload)</span>
-                </button>
-                <button
-                  onClick={() => firebaseAuth.forceDownload()}
-                  disabled={firebaseAuth.isSyncing}
-                  className="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-colors border border-slate-200/60 dark:border-slate-700/60"
-                  title="Nạp đè toàn bộ dữ liệu từ Cloud về máy hiện tại"
-                >
-                  <CloudDownload size={14} className="text-emerald-500" />
-                  <span>Tải về Máy (Download)</span>
-                </button>
-              </div>
+              {/* Secondary Actions: Manual Cloud Overrides (Leader only) */}
+              {firebaseAuth.isLeader && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => firebaseAuth.forceUpload()}
+                    disabled={firebaseAuth.isSyncing}
+                    className="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-colors border border-slate-200/60 dark:border-slate-700/60"
+                    title="Đẩy đè toàn bộ dữ liệu máy hiện tại lên Cloud"
+                  >
+                    <CloudUpload size={14} className="text-amber-500" />
+                    <span>Tải lên Cloud (Upload)</span>
+                  </button>
+                  <button
+                    onClick={() => firebaseAuth.forceDownload()}
+                    disabled={firebaseAuth.isSyncing}
+                    className="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-colors border border-slate-200/60 dark:border-slate-700/60"
+                    title="Nạp đè toàn bộ dữ liệu từ Cloud về máy hiện tại"
+                  >
+                    <CloudDownload size={14} className="text-emerald-500" />
+                    <span>Tải về Máy (Download)</span>
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -363,7 +365,8 @@ export function SettingsPage() {
             </div>
           )}
 
-          {/* Firebase SDK Config Inspector & Custom Setup */}
+          {/* Firebase SDK Config Inspector & Custom Setup (Leader only) */}
+          {firebaseAuth.isLeader && (
           <div className="pt-2">
             <button
               type="button"
@@ -420,6 +423,7 @@ export function SettingsPage() {
               </div>
             )}
           </div>
+          )}
         </div>
 
         {/* 2. Trợ lý AI Chuyên Môn (Google Gemini API) */}
@@ -505,20 +509,22 @@ export function SettingsPage() {
             >
               <Download size={20} /> Tải file Backup
             </button>
-            <label className="flex-1 flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-white rounded-xl font-medium transition-colors cursor-pointer border border-slate-200 dark:border-slate-700">
-              <Upload size={20} /> Phục hồi từ file
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json"
-                onChange={handleFileSelected}
-                className="hidden"
-              />
-            </label>
+            {firebaseAuth.isLeader && (
+              <label className="flex-1 flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-white rounded-xl font-medium transition-colors cursor-pointer border border-slate-200 dark:border-slate-700">
+                <Upload size={20} /> Phục hồi từ file
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json"
+                  onChange={handleFileSelected}
+                  className="hidden"
+                />
+              </label>
+            )}
           </div>
 
-          {/* Rollback Snapshot Section */}
-          {snapshotInfo && (
+          {/* Rollback Snapshot Section (Leader only) */}
+          {firebaseAuth.isLeader && snapshotInfo && (
             <div className="mt-4 p-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
                 <History className="text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" size={20} />
