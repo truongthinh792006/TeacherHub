@@ -110,6 +110,8 @@ export function AssignmentsPage() {
   const [tkbFormTeacherId, setTkbFormTeacherId] = useState<string>(members[0]?.id || '');
   const [tkbFormClass, setTkbFormClass] = useState<string>('10A1');
   const [tkbFormRoom, setTkbFormRoom] = useState<string>('PM1');
+  const [roomFilter, setRoomFilter] = useState<'all' | 'PM1' | 'PM2'>('all');
+  const [tkbError, setTkbError] = useState<string | null>(null);
 
   const openAddModal = () => {
     setEditingAssignmentId(null);
@@ -188,17 +190,44 @@ export function AssignmentsPage() {
 
   const handleAddTkbSlot = (e: React.FormEvent) => {
     e.preventDefault();
+    setTkbError(null);
+    const day = Number(tkbFormDay) as DayOfWeek;
+    const period = Number(tkbFormPeriod) as PeriodIndex;
+    const normalizedRoom = tkbFormRoom.trim().toUpperCase();
     const teacher = members.find((m) => m.id === tkbFormTeacherId) || members[0];
+
+    const sameCell = timetableSlots.filter(
+      (s) => s.dayOfWeek === day && s.session === tkbFormSession && s.period === period,
+    );
+
+    const roomConflict = normalizedRoom && normalizedRoom !== 'LỚP HỌC'
+      ? sameCell.find((s) => (s.room || '').trim().toUpperCase() === normalizedRoom)
+      : undefined;
+    if (roomConflict) {
+      setTkbError(
+        `Phòng ${normalizedRoom} đã có ${roomConflict.teacherName} đặt dạy lớp ${roomConflict.className} vào tiết này.`,
+      );
+      return;
+    }
+
+    const teacherConflict = sameCell.find((s) => s.teacherId === tkbFormTeacherId);
+    if (teacherConflict) {
+      setTkbError(
+        `${teacher?.name || 'Giáo viên'} đã có lịch dạy lớp ${teacherConflict.className} vào tiết này.`,
+      );
+      return;
+    }
+
     const newSlot: TimetableSlot = {
       id: 'tkb-' + Date.now(),
-      dayOfWeek: Number(tkbFormDay) as DayOfWeek,
+      dayOfWeek: day,
       session: tkbFormSession,
-      period: Number(tkbFormPeriod) as PeriodIndex,
+      period,
       teacherId: tkbFormTeacherId,
       teacherName: teacher?.name || 'Giáo viên',
       subject: 'Tin học',
       className: tkbFormClass,
-      room: tkbFormRoom,
+      room: tkbFormRoom.trim() || 'PM1',
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -222,9 +251,21 @@ export function AssignmentsPage() {
   const periods: PeriodIndex[] = [1, 2, 3, 4, 5];
 
   const getSlotsForCell = (day: DayOfWeek, session: TimetableSession, period: PeriodIndex) => {
-    return timetableSlots.filter(
-      (s) => s.dayOfWeek === day && s.session === session && s.period === period,
-    );
+    return timetableSlots.filter((s) => {
+      if (s.dayOfWeek !== day || s.session !== session || s.period !== period) return false;
+      if (roomFilter === 'all') return true;
+      return (s.room || '').trim().toUpperCase() === roomFilter;
+    });
+  };
+
+  const hasCellConflict = (slots: TimetableSlot[]) => {
+    if (slots.length < 2) return false;
+    const rooms = slots
+      .map((s) => (s.room || '').trim().toUpperCase())
+      .filter((r) => r && r !== 'LỚP HỌC');
+    if (new Set(rooms).size < rooms.length) return true;
+    const teachers = slots.map((s) => s.teacherId);
+    return new Set(teachers).size < teachers.length;
   };
 
   return (
@@ -365,13 +406,42 @@ export function AssignmentsPage() {
               </h2>
             </div>
 
-            <button
-              onClick={() => setIsEditTkbModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm self-start sm:self-auto"
-            >
-              <Plus size={14} />
-              <span>Sửa TKB của tôi</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl gap-1 text-[11px] font-semibold">
+                {(
+                  [
+                    { id: 'all', label: 'Tất cả phòng' },
+                    { id: 'PM1', label: 'Phòng máy 1' },
+                    { id: 'PM2', label: 'Phòng máy 2' },
+                  ] as const
+                ).map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setRoomFilter(r.id)}
+                    className={`px-2.5 py-1 rounded-lg transition-all ${
+                      roomFilter === r.id
+                        ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-sm'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                onClick={() => {
+                  setTkbError(null);
+                  if (roomFilter !== 'all') setTkbFormRoom(roomFilter);
+                  setIsEditTkbModalOpen(true);
+                }}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm"
+              >
+                <Plus size={14} />
+                <span>Đăng ký phòng máy / TKB</span>
+              </button>
+            </div>
           </div>
 
           {/* Subtitle Note */}
@@ -418,6 +488,7 @@ export function AssignmentsPage() {
                         {days.map((d) => {
                           const slots = getSlotsForCell(d.value, 'morning', period);
                           const isFree = slots.length === 0;
+                          const conflict = hasCellConflict(slots);
                           return (
                             <td
                               key={`m-${period}-${d.value}`}
@@ -427,19 +498,23 @@ export function AssignmentsPage() {
                               className="p-1.5 border border-slate-200 dark:border-slate-700 text-center cursor-pointer hover:opacity-90 transition-opacity"
                             >
                               {isFree ? (
-                                <div className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] font-semibold shadow-sm transition-colors">
+                                <div className="bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-dashed border-emerald-300 dark:border-emerald-800/60 rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] font-semibold transition-colors">
                                   <span>Trống</span>
                                 </div>
+                              ) : conflict ? (
+                                <div className="bg-rose-600 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] font-bold shadow-sm">
+                                  <span>Trùng phòng! ({slots.length})</span>
+                                </div>
                               ) : slots.length === 1 ? (
-                                <div className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] leading-tight shadow-sm transition-colors">
-                                  <span className="font-bold">{slots[0].className}</span>
+                                <div className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] leading-tight shadow-sm transition-colors">
+                                  <span className="font-bold">{slots[0].className} • {slots[0].room || 'PM'}</span>
                                   <span className="text-[10px] opacity-90 truncate max-w-[90px]">
-                                    {(slots[0].teacherName || 'GV').split(' ').pop()} ({slots[0].room || 'PM'})
+                                    {(slots[0].teacherName || 'GV').split(' ').pop()}
                                   </span>
                                 </div>
                               ) : (
-                                <div className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] font-bold shadow-sm transition-colors">
-                                  <span>{slots.length} người dạy</span>
+                                <div className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] font-bold shadow-sm transition-colors">
+                                  <span>{slots.length} phòng/GV</span>
                                 </div>
                               )}
                             </td>
@@ -485,6 +560,7 @@ export function AssignmentsPage() {
                         {days.map((d) => {
                           const slots = getSlotsForCell(d.value, 'afternoon', period);
                           const isFree = slots.length === 0;
+                          const conflict = hasCellConflict(slots);
                           return (
                             <td
                               key={`a-${period}-${d.value}`}
@@ -494,19 +570,23 @@ export function AssignmentsPage() {
                               className="p-1.5 border border-slate-200 dark:border-slate-700 text-center cursor-pointer hover:opacity-90 transition-opacity"
                             >
                               {isFree ? (
-                                <div className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] font-semibold shadow-sm transition-colors">
+                                <div className="bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-dashed border-emerald-300 dark:border-emerald-800/60 rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] font-semibold transition-colors">
                                   <span>Trống</span>
                                 </div>
+                              ) : conflict ? (
+                                <div className="bg-rose-600 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] font-bold shadow-sm">
+                                  <span>Trùng phòng! ({slots.length})</span>
+                                </div>
                               ) : slots.length === 1 ? (
-                                <div className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] leading-tight shadow-sm transition-colors">
-                                  <span className="font-bold">{slots[0].className}</span>
+                                <div className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] leading-tight shadow-sm transition-colors">
+                                  <span className="font-bold">{slots[0].className} • {slots[0].room || 'PM'}</span>
                                   <span className="text-[10px] opacity-90 truncate max-w-[90px]">
-                                    {(slots[0].teacherName || 'GV').split(' ').pop()} ({slots[0].room || 'PM'})
+                                    {(slots[0].teacherName || 'GV').split(' ').pop()}
                                   </span>
                                 </div>
                               ) : (
-                                <div className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] font-bold shadow-sm transition-colors">
-                                  <span>{slots.length} người dạy</span>
+                                <div className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg h-12 flex flex-col items-center justify-center p-1 text-[11px] font-bold shadow-sm transition-colors">
+                                  <span>{slots.length} phòng/GV</span>
                                 </div>
                               )}
                             </td>
@@ -735,13 +815,31 @@ export function AssignmentsPage() {
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setSelectedCell(null)}
-              className="w-full py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
-            >
-              Đóng
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!selectedCell) return;
+                  setTkbError(null);
+                  setTkbFormDay(selectedCell.day);
+                  setTkbFormSession(selectedCell.session);
+                  setTkbFormPeriod(selectedCell.period);
+                  if (roomFilter !== 'all') setTkbFormRoom(roomFilter);
+                  setSelectedCell(null);
+                  setIsEditTkbModalOpen(true);
+                }}
+                className="py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold transition-colors"
+              >
+                + Đăng ký vào tiết này
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedCell(null)}
+                className="py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+              >
+                Đóng
+              </button>
+            </div>
           </div>
         </div>,
         document.body,
@@ -767,6 +865,11 @@ export function AssignmentsPage() {
             </div>
 
             <form onSubmit={handleAddTkbSlot} className="space-y-3 text-xs">
+              {tkbError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 font-semibold">
+                  {tkbError}
+                </div>
+              )}
               <div>
                 <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
                   Giáo viên *
@@ -853,13 +956,15 @@ export function AssignmentsPage() {
                   <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
                     Phòng
                   </label>
-                  <input
-                    type="text"
-                    value={tkbFormRoom}
+                  <select
+                    value={['PM1', 'PM2', 'Lớp học'].includes(tkbFormRoom) ? tkbFormRoom : 'PM1'}
                     onChange={(e) => setTkbFormRoom(e.target.value)}
-                    placeholder="PM1"
                     className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
-                  />
+                  >
+                    <option value="PM1">Phòng máy 1 (PM1)</option>
+                    <option value="PM2">Phòng máy 2 (PM2)</option>
+                    <option value="Lớp học">Lớp học</option>
+                  </select>
                 </div>
               </div>
 
