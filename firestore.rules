@@ -1,0 +1,68 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isDefaultLeader() {
+      return userEmail() in [
+        'truongthinh792026@gmail.com',
+        'buithiyennhi9481@gmail.com'
+      ];
+    }
+
+    function allowedUserPath() {
+      return /databases/$(database)/documents/allowed_users/$(userEmail());
+    }
+
+    function isAllowedMember() {
+      return isSignedIn() && (
+        isDefaultLeader() ||
+        (exists(allowedUserPath()) && get(allowedUserPath()).data.active != false)
+      );
+    }
+
+    function isLeader() {
+      return isSignedIn() && (
+        isDefaultLeader() ||
+        (
+          exists(allowedUserPath()) &&
+          get(allowedUserPath()).data.active != false &&
+          get(allowedUserPath()).data.role == 'leader'
+        )
+      );
+    }
+
+    // Danh sách Gmail được phép truy cập app (Whitelist & Role)
+    match /allowed_users/{email} {
+      allow get: if isSignedIn() && (userEmail() == email || isLeader());
+      allow list: if isLeader();
+      allow create, update: if isLeader() || (isDefaultLeader() && userEmail() == email);
+      allow delete: if isLeader() && !(email in [
+        'truongthinh792026@gmail.com',
+        'buithiyennhi9481@gmail.com'
+      ]);
+    }
+
+    // Dữ liệu dùng chung của Tổ chuyên môn
+    match /departments/main/data/{docId} {
+      allow read, write: if isAllowedMember();
+    }
+
+    // Dữ liệu cá nhân của từng giáo viên (Kho giáo án cá nhân, cài đặt riêng)
+    match /users/{uid}/data/{docId} {
+      allow read, write: if isAllowedMember() && request.auth.uid == uid;
+    }
+
+    // Chặn toàn bộ collection khác
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
