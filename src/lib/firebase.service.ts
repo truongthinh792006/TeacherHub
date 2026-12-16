@@ -4,6 +4,7 @@ import {
   googleProvider,
   DEFAULT_LEADER_EMAILS,
   signInWithPopup,
+  signInWithRedirect,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
@@ -104,9 +105,21 @@ export const FirebaseService = {
   },
 
   // Authentication
-  loginWithGoogle: async (): Promise<User> => {
-    const res = await signInWithPopup(auth, googleProvider);
-    return res.user;
+  loginWithGoogle: async (): Promise<User | null> => {
+    try {
+      const res = await signInWithPopup(auth, googleProvider);
+      return res.user;
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      }
+      throw err;
+    }
   },
 
   loginWithEmail: async (email: string, pass: string): Promise<User> => {

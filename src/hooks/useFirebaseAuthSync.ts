@@ -407,6 +407,7 @@ export function useFirebaseAuthSync({
       setSyncError(null);
       setAccessDeniedEmail(null);
       const user = await FirebaseService.loginWithGoogle();
+      if (!user) return;
       const access = await FirebaseService.checkUserAccess(user);
 
       if (!access.allowed || !access.role) {
