@@ -28,6 +28,7 @@ import {
   initialDepartmentSettings,
 } from '../../lib/mockData';
 import { useAppContext } from '../../app/AppContext';
+import { detectTimetableSlotConflict, hasCellConflict } from './timetableConflict';
 import { useSaveOnChange } from '../../hooks/useStorageController';
 
 const STORAGE_KEY_ASSIGNMENTS = 'tocm_teaching_assignments';
@@ -193,28 +194,17 @@ export function AssignmentsPage() {
     setTkbError(null);
     const day = Number(tkbFormDay) as DayOfWeek;
     const period = Number(tkbFormPeriod) as PeriodIndex;
-    const normalizedRoom = tkbFormRoom.trim().toUpperCase();
     const teacher = members.find((m) => m.id === tkbFormTeacherId) || members[0];
-
-    const sameCell = timetableSlots.filter(
-      (s) => s.dayOfWeek === day && s.session === tkbFormSession && s.period === period,
-    );
-
-    const roomConflict = normalizedRoom && normalizedRoom !== 'LỚP HỌC'
-      ? sameCell.find((s) => (s.room || '').trim().toUpperCase() === normalizedRoom)
-      : undefined;
-    if (roomConflict) {
-      setTkbError(
-        `Phòng ${normalizedRoom} đã có ${roomConflict.teacherName} đặt dạy lớp ${roomConflict.className} vào tiết này.`,
-      );
-      return;
-    }
-
-    const teacherConflict = sameCell.find((s) => s.teacherId === tkbFormTeacherId);
-    if (teacherConflict) {
-      setTkbError(
-        `${teacher?.name || 'Giáo viên'} đã có lịch dạy lớp ${teacherConflict.className} vào tiết này.`,
-      );
+    const conflictError = detectTimetableSlotConflict(timetableSlots, {
+      dayOfWeek: day,
+      session: tkbFormSession,
+      period,
+      room: tkbFormRoom,
+      teacherId: tkbFormTeacherId,
+      teacherName: teacher?.name,
+    });
+    if (conflictError) {
+      setTkbError(conflictError);
       return;
     }
 
@@ -256,16 +246,6 @@ export function AssignmentsPage() {
       if (roomFilter === 'all') return true;
       return (s.room || '').trim().toUpperCase() === roomFilter;
     });
-  };
-
-  const hasCellConflict = (slots: TimetableSlot[]) => {
-    if (slots.length < 2) return false;
-    const rooms = slots
-      .map((s) => (s.room || '').trim().toUpperCase())
-      .filter((r) => r && r !== 'LỚP HỌC');
-    if (new Set(rooms).size < rooms.length) return true;
-    const teachers = slots.map((s) => s.teacherId);
-    return new Set(teachers).size < teachers.length;
   };
 
   return (
