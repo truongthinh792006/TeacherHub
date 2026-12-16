@@ -7,6 +7,7 @@ import {
   Sun,
   Moon,
   Bell,
+  WifiOff,
 } from 'lucide-react';
 import { AppProvider } from './AppContext';
 import { useStorageController } from '../hooks/useStorageController';
@@ -167,6 +168,20 @@ function HeaderCloudSyncIndicator({
     return `${hours}:${mins}`;
   };
 
+  if (!firebaseAuth.isOnline) {
+    return (
+      <div
+        className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shadow-sm"
+        title="Mất kết nối Internet. Thay đổi đang được lưu tạm trên máy và sẽ tự động đồng bộ khi có mạng."
+      >
+        <WifiOff size={12} className="text-rose-500" />
+        <span>
+          {firebaseAuth.hasPendingOfflineSync ? 'Mất mạng (Chờ đồng bộ)' : 'Ngoại tuyến'}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <button
       onClick={() => firebaseAuth.syncNow()}
@@ -194,6 +209,8 @@ function HeaderCloudSyncIndicator({
       <span>
         {firebaseAuth.isSyncing
           ? 'Đang đồng bộ...'
+          : firebaseAuth.hasPendingOfflineSync
+          ? 'Đang đẩy dữ liệu chờ...'
           : `Đã đồng bộ ${formatLastSync(firebaseAuth.lastSyncedAt)}`}
       </span>
     </button>

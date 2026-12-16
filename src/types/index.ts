@@ -285,6 +285,8 @@ export interface FirebaseAuthSyncState {
   isAuthenticated: boolean;
   isLoading: boolean;
   isSyncing: boolean;
+  isOnline: boolean;
+  hasPendingOfflineSync: boolean;
   lastSyncedAt: string | null;
   syncError: string | null;
   role: UserRole | null;

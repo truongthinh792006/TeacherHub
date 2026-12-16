@@ -371,7 +371,18 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">Link liên kết (Google Drive / Docs / Sheet) *</label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block font-semibold">Link liên kết (Google Drive / Docs / Sheet) *</label>
+                  <a
+                    href="https://drive.google.com/drive/my-drive"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                  >
+                    <ExternalLink size={11} />
+                    Mở Google Drive tải file
+                  </a>
+                </div>
                 <input
                   type="url"
                   value={formUrl}

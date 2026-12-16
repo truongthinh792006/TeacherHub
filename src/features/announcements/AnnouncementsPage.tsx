@@ -464,6 +464,16 @@ export function AnnouncementsPage() {
                     >
                       Thêm
                     </button>
+                    <a
+                      href="https://drive.google.com/drive/my-drive"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 font-semibold whitespace-nowrap inline-flex items-center gap-1 transition-colors"
+                      title="Mở Google Drive để tải file và lấy link chia sẻ"
+                    >
+                      <ExternalLink size={12} />
+                      Drive
+                    </a>
                   </div>
                 </div>
 

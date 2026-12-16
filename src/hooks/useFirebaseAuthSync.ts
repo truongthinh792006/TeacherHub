@@ -30,6 +30,10 @@ export function useFirebaseAuthSync({
   const [userProfile, setUserProfile] = useState<FirebaseUserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [hasPendingOfflineSync, setHasPendingOfflineSync] = useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(() =>
     FirebaseService.getLastSyncedAt(),
   );
@@ -56,6 +60,8 @@ export function useFirebaseAuthSync({
   const lastAppliedPersonalTsRef = useRef<number>(0);
   const lastAppliedSharedTsRef = useRef<number>(0);
   const isDownloadingSharedRef = useRef<boolean>(false);
+  const pendingPersonalCollectionsRef = useRef<Set<string>>(new Set());
+  const pendingSharedCollectionsRef = useRef<Set<string>>(new Set());
 
   const onDataRestoredRef = useRef(onDataRestored);
   useEffect(() => {
@@ -260,8 +266,52 @@ export function useFirebaseAuthSync({
 
     let personalTimer: ReturnType<typeof setTimeout>;
     let sharedTimer: ReturnType<typeof setTimeout>;
-    const pendingPersonalCollections = new Set<string>();
-    const pendingSharedCollections = new Set<string>();
+
+    const flushPendingSync = async () => {
+      const pendingShared = Array.from(pendingSharedCollectionsRef.current);
+      const pendingPersonal = Array.from(pendingPersonalCollectionsRef.current);
+      if (pendingShared.length === 0 && pendingPersonal.length === 0) return;
+
+      setIsSyncing(true);
+      try {
+        if (pendingShared.length > 0) {
+          pendingSharedCollectionsRef.current.clear();
+          try {
+            await FirebaseService.uploadSharedToCloud(currentUser, pendingShared);
+          } catch (err) {
+            pendingShared.forEach((c) => pendingSharedCollectionsRef.current.add(c));
+            throw err;
+          }
+        }
+        if (pendingPersonal.length > 0) {
+          pendingPersonalCollectionsRef.current.clear();
+          try {
+            await FirebaseService.uploadPersonalToCloud(currentUser, pendingPersonal);
+          } catch (err) {
+            pendingPersonal.forEach((c) => pendingPersonalCollectionsRef.current.add(c));
+            throw err;
+          }
+        }
+        setLastSyncedAt(new Date().toISOString());
+        setHasPendingOfflineSync(false);
+      } catch (err) {
+        setHasPendingOfflineSync(true);
+        console.warn('[Offline Queue Flush Warning]', err);
+      } finally {
+        setIsSyncing(false);
+      }
+    };
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      void flushPendingSync();
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
 
     const handleStorageChanged = (event: Event) => {
       const customEvent = event as CustomEvent<{ collection?: string; scope?: string }>;
@@ -270,13 +320,20 @@ export function useFirebaseAuthSync({
       if (collectionName === 'all') {
         clearTimeout(personalTimer);
         clearTimeout(sharedTimer);
-        pendingPersonalCollections.clear();
-        pendingSharedCollections.clear();
+        pendingPersonalCollectionsRef.current.clear();
+        pendingSharedCollectionsRef.current.clear();
+        if (!navigator.onLine) {
+          setIsOnline(false);
+          setHasPendingOfflineSync(true);
+          return;
+        }
         sharedTimer = setTimeout(async () => {
           try {
             await FirebaseService.uploadToCloud(currentUser);
             setLastSyncedAt(new Date().toISOString());
+            setHasPendingOfflineSync(false);
           } catch (err) {
+            setHasPendingOfflineSync(true);
             console.warn('[Auto Cloud Sync Warning]', err);
           }
         }, 2500);
@@ -284,30 +341,50 @@ export function useFirebaseAuthSync({
       }
 
       if (customEvent.detail?.scope === 'shared' || isSharedCollection(collectionName)) {
-        if (collectionName) pendingSharedCollections.add(collectionName);
+        if (collectionName) pendingSharedCollectionsRef.current.add(collectionName);
+        if (!navigator.onLine) {
+          setIsOnline(false);
+          setHasPendingOfflineSync(true);
+          return;
+        }
         clearTimeout(sharedTimer);
         sharedTimer = setTimeout(async () => {
-          const changed = Array.from(pendingSharedCollections);
-          pendingSharedCollections.clear();
+          const changed = Array.from(pendingSharedCollectionsRef.current);
+          pendingSharedCollectionsRef.current.clear();
           try {
             await FirebaseService.uploadSharedToCloud(currentUser, changed);
             setLastSyncedAt(new Date().toISOString());
+            setHasPendingOfflineSync(
+              pendingSharedCollectionsRef.current.size > 0 ||
+                pendingPersonalCollectionsRef.current.size > 0,
+            );
           } catch (err) {
-            changed.forEach((c) => pendingSharedCollections.add(c));
+            changed.forEach((c) => pendingSharedCollectionsRef.current.add(c));
+            setHasPendingOfflineSync(true);
             console.warn('[Auto Shared Sync Warning]', err);
           }
         }, 2500);
       } else {
-        if (collectionName) pendingPersonalCollections.add(collectionName);
+        if (collectionName) pendingPersonalCollectionsRef.current.add(collectionName);
+        if (!navigator.onLine) {
+          setIsOnline(false);
+          setHasPendingOfflineSync(true);
+          return;
+        }
         clearTimeout(personalTimer);
         personalTimer = setTimeout(async () => {
-          const changed = Array.from(pendingPersonalCollections);
-          pendingPersonalCollections.clear();
+          const changed = Array.from(pendingPersonalCollectionsRef.current);
+          pendingPersonalCollectionsRef.current.clear();
           try {
             await FirebaseService.uploadPersonalToCloud(currentUser, changed);
             setLastSyncedAt(new Date().toISOString());
+            setHasPendingOfflineSync(
+              pendingSharedCollectionsRef.current.size > 0 ||
+                pendingPersonalCollectionsRef.current.size > 0,
+            );
           } catch (err) {
-            changed.forEach((c) => pendingPersonalCollections.add(c));
+            changed.forEach((c) => pendingPersonalCollectionsRef.current.add(c));
+            setHasPendingOfflineSync(true);
             console.warn('[Auto Personal Sync Warning]', err);
           }
         }, 2500);
@@ -318,6 +395,8 @@ export function useFirebaseAuthSync({
     return () => {
       clearTimeout(personalTimer);
       clearTimeout(sharedTimer);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
       window.removeEventListener('thp_storage_changed', handleStorageChanged);
     };
   }, [currentUser]);
@@ -596,6 +675,8 @@ export function useFirebaseAuthSync({
     isAuthenticated: Boolean(currentUser),
     isLoading,
     isSyncing,
+    isOnline,
+    hasPendingOfflineSync,
     lastSyncedAt,
     syncError,
     role,
