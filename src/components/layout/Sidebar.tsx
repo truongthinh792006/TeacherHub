@@ -48,7 +48,7 @@ export function Sidebar({
   // State for collapsible accordions
   const [personnelOpen, setPersonnelOpen] = useState<boolean>(true);
   const [curriculumOpen, setCurriculumOpen] = useState<boolean>(
-    ['chuyen-mon-khgd', 'chuyen-mon-giao-an', 'chuyen-mon-thao-giang'].includes(activeTab),
+    ['chuyen-mon-khgd', 'chuyen-mon-giao-an', 'chuyen-mon-thao-giang', 'chuyen-mon-kho-ca-nhan'].includes(activeTab),
   );
   const [kpiOpen, setKpiOpen] = useState<boolean>(
     ['thi-dua-bang-diem', 'thi-dua-xep-loai'].includes(activeTab),
@@ -288,6 +288,12 @@ export function Sidebar({
                 className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'chuyen-mon-thao-giang')}`}
               >
                 <span className="truncate">Thao giảng / Chuyên đề</span>
+              </button>
+              <button
+                onClick={() => handleItemClick('chuyen-mon-kho-ca-nhan')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 ${itemClass(activeTab === 'chuyen-mon-kho-ca-nhan')}`}
+              >
+                <span className="truncate">Kho cá nhân</span>
               </button>
             </div>
           )}

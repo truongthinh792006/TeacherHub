@@ -396,6 +396,9 @@ export default function App() {
       case 'chuyen-mon-thao-giang':
         return <CurriculumPage key="thao-giang" initialTab="thao-giang" />;
 
+      case 'chuyen-mon-kho-ca-nhan':
+        return <CurriculumPage key="kho-ca-nhan" initialTab="kho-ca-nhan" />;
+
       case 'thi-dua-bang-diem':
         return <KPIPage key="bang-diem" initialTab="bang-diem" />;
 

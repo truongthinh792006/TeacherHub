@@ -32,6 +32,7 @@ interface AILessonPlanModalProps {
   onClose: () => void;
   defaultGrade?: GradeLevel;
   defaultTitle?: string;
+  initialDraft?: PersonalLessonDraft | null;
 }
 
 export function AILessonPlanModal({
@@ -39,6 +40,7 @@ export function AILessonPlanModal({
   onClose,
   defaultGrade = '10',
   defaultTitle = '',
+  initialDraft = null,
 }: AILessonPlanModalProps) {
   const [grade, setGrade] = useState<string>(defaultGrade);
   const [lessonTitle, setLessonTitle] = useState<string>(defaultTitle);
@@ -68,11 +70,22 @@ export function AILessonPlanModal({
       if (!savedKey) {
         setShowKeyInput(true);
       }
-      if (defaultTitle) {
-        setLessonTitle(defaultTitle);
-      }
-      if (defaultGrade) {
-        setGrade(defaultGrade);
+      if (initialDraft) {
+        setActiveDraftId(initialDraft.id);
+        setLessonTitle(initialDraft.title);
+        setGrade(initialDraft.grade);
+        setPeriods(initialDraft.periods);
+        setGeneratedContent(initialDraft.content);
+        setIsEditing(true);
+      } else {
+        setActiveDraftId(null);
+        setIsEditing(false);
+        if (defaultTitle) {
+          setLessonTitle(defaultTitle);
+        }
+        if (defaultGrade) {
+          setGrade(defaultGrade);
+        }
       }
       try {
         const raw = localStorage.getItem(STORAGE_KEY_PERSONAL_DRAFTS);
@@ -82,7 +95,7 @@ export function AILessonPlanModal({
         setDrafts([]);
       }
     }
-  }, [isOpen, defaultGrade, defaultTitle]);
+  }, [isOpen, defaultGrade, defaultTitle, initialDraft]);
 
   if (!isOpen) return null;
 

@@ -18,17 +18,21 @@ import {
   Eye,
   Send,
   Sparkles,
+  Download,
+  Search,
 } from 'lucide-react';
-import { PPCTPlan, PPCTLesson, Member, GradeLevel, LessonEvaluationRecord } from '../../types';
+import { PPCTPlan, PPCTLesson, Member, GradeLevel, LessonEvaluationRecord, PersonalLessonDraft } from '../../types';
 import { initialMembers } from '../../lib/mockData';
 import { presetGrade10, presetGrade11ICT, presetGrade12 } from '../ppct/ppctPresets';
 import { AILessonPlanModal } from './AILessonPlanModal';
+import { exportLessonPlanToWord } from '../../lib/gemini.service';
 import { useAppContext } from '../../app/AppContext';
 import { useSaveOnChange } from '../../hooks/useStorageController';
 
 const STORAGE_KEY_CURRICULUM_PPCT = 'tocm_curriculum_ppct';
 const STORAGE_KEY_LESSON_PLANS = 'tocm_lesson_plans_5512';
 const STORAGE_KEY_EVALUATIONS = 'tocm_evaluations_5555';
+const STORAGE_KEY_PERSONAL_DRAFTS = 'thp_personal_lesson_drafts';
 
 export interface LessonPlanSubmission {
   id: string;
@@ -45,9 +49,9 @@ export interface LessonPlanSubmission {
   reviewedAt?: string;
 }
 
-export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 'giao-an' | 'thao-giang' }) {
-  const { canManage, canApprove, currentUser } = useAppContext();
-  const [activeTab, setActiveTab] = useState<'khgd' | 'giao-an' | 'thao-giang'>(initialTab);
+export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 'giao-an' | 'thao-giang' | 'kho-ca-nhan' }) {
+  const { canManage, canApprove, currentUser, showAlert } = useAppContext();
+  const [activeTab, setActiveTab] = useState<'khgd' | 'giao-an' | 'thao-giang' | 'kho-ca-nhan'>(initialTab);
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -214,6 +218,63 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [aiModalGrade, setAiModalGrade] = useState<GradeLevel>('10');
   const [aiModalTitle, setAiModalTitle] = useState<string>('');
+  const [aiModalDraft, setAiModalDraft] = useState<PersonalLessonDraft | null>(null);
+
+  // Personal Drafts (Kho cá nhân theo Gmail)
+  const [draftSearch, setDraftSearch] = useState('');
+  const [draftGradeFilter, setDraftGradeFilter] = useState<'all' | GradeLevel>('all');
+  const [personalDrafts, setPersonalDrafts] = useState<PersonalLessonDraft[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_PERSONAL_DRAFTS);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    const refreshDrafts = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PERSONAL_DRAFTS);
+        const parsed = raw ? JSON.parse(raw) : [];
+        setPersonalDrafts(Array.isArray(parsed) ? parsed : []);
+      } catch {
+        setPersonalDrafts([]);
+      }
+    };
+    refreshDrafts();
+    window.addEventListener('thp_storage_changed', refreshDrafts);
+    return () => window.removeEventListener('thp_storage_changed', refreshDrafts);
+  }, [aiModalOpen]);
+
+  const handleDeletePersonalDraft = (id: string) => {
+    if (!window.confirm('Bạn có chắc muốn xoá giáo án này khỏi Kho cá nhân?')) return;
+    const next = personalDrafts.filter((d) => d.id !== id);
+    setPersonalDrafts(next);
+    localStorage.setItem(STORAGE_KEY_PERSONAL_DRAFTS, JSON.stringify(next));
+    window.dispatchEvent(
+      new CustomEvent('thp_storage_changed', { detail: { collection: 'personalDrafts' } }),
+    );
+  };
+
+  const handleOpenDraftInGoogleDocs = (draft: PersonalLessonDraft) => {
+    navigator.clipboard.writeText(draft.content);
+    window.open('https://docs.new', '_blank', 'noopener,noreferrer');
+    showAlert(
+      'Đã sao chép giáo án',
+      'Đã copy nội dung vào bộ nhớ tạm và mở Google Docs mới. Bạn chỉ cần nhấn Ctrl + V để lưu vào Google Drive cá nhân.',
+    );
+  };
+
+  const handleSubmitFromDraft = (draft: PersonalLessonDraft) => {
+    setEditingSubId(null);
+    setSubFormTitle(draft.title);
+    setSubFormGrade((['10', '11', '12'].includes(draft.grade) ? draft.grade : '10') as GradeLevel);
+    setSubFormLessonNum(`${draft.periods} tiết`);
+    setSubFormDocUrl('');
+    setIsSubmitModalOpen(true);
+  };
 
   // PPCT helpers
   const currentPlan =
@@ -540,6 +601,16 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
           >
             Đánh giá tiết dạy (5555)
           </button>
+          <button
+            onClick={() => setActiveTab('kho-ca-nhan')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              activeTab === 'kho-ca-nhan'
+                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+            }`}
+          >
+            Kho cá nhân ({personalDrafts.length})
+          </button>
         </div>
       </div>
 
@@ -630,6 +701,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
                           <span>{lesson.lessonName}</span>
                           <button
                             onClick={() => {
+                              setAiModalDraft(null);
                               setAiModalGrade(selectedGrade);
                               setAiModalTitle(lesson.lessonName);
                               setAiModalOpen(true);
@@ -694,6 +766,7 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
             <div className="flex items-center gap-2">
               <button
                 onClick={() => {
+                  setAiModalDraft(null);
                   setAiModalGrade('10');
                   setAiModalTitle('');
                   setAiModalOpen(true);
@@ -911,6 +984,151 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* ----------------------------------------------------------------- */}
+      {/* TAB 4: KHO GIÁO ÁN CÁ NHÂN (ĐỒNG BỘ RIÊNG THEO GMAIL) */}
+      {/* ----------------------------------------------------------------- */}
+      {activeTab === 'kho-ca-nhan' && (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <div className="relative flex-1 min-w-[200px] max-w-xs">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={draftSearch}
+                  onChange={(e) => setDraftSearch(e.target.value)}
+                  placeholder="Tìm giáo án đã soạn..."
+                  className="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <select
+                value={draftGradeFilter}
+                onChange={(e) => setDraftGradeFilter(e.target.value as 'all' | GradeLevel)}
+                className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
+              >
+                <option value="all">Tất cả khối</option>
+                <option value="10">Khối 10</option>
+                <option value="11">Khối 11</option>
+                <option value="12">Khối 12</option>
+              </select>
+            </div>
+
+            <button
+              onClick={() => {
+                setAiModalDraft(null);
+                setAiModalGrade('10');
+                setAiModalTitle('');
+                setAiModalOpen(true);
+              }}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 self-start sm:self-auto"
+            >
+              <Sparkles size={14} className="text-amber-300" />
+              <span>Soạn giáo án AI mới</span>
+            </button>
+          </div>
+
+          {(() => {
+            const visibleDrafts = personalDrafts.filter((d) => {
+              if (draftGradeFilter !== 'all' && d.grade !== draftGradeFilter) return false;
+              if (draftSearch.trim() && !d.title.toLowerCase().includes(draftSearch.trim().toLowerCase())) {
+                return false;
+              }
+              return true;
+            });
+
+            if (visibleDrafts.length === 0) {
+              return (
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center space-y-2 shadow-sm">
+                  <BookOpen size={32} className="mx-auto text-slate-300 dark:text-slate-600" />
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Kho cá nhân chưa có giáo án nào.
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    Bấm "Soạn giáo án AI mới" rồi chọn "Lưu kho cá nhân" để lưu riêng theo Gmail của bạn.
+                  </p>
+                </div>
+              );
+            }
+
+            return (
+              <div className="grid grid-cols-1 gap-3">
+                {visibleDrafts.map((draft) => (
+                  <div
+                    key={draft.id}
+                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-bold rounded-md text-[10px]">
+                            Khối {draft.grade} • {draft.periods} tiết
+                          </span>
+                          <span className="text-[11px] text-slate-400">
+                            Cập nhật: {new Date(draft.updatedAt).toLocaleString('vi-VN')}
+                          </span>
+                        </div>
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                          {draft.title}
+                        </h3>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          onClick={() => {
+                            setAiModalDraft(draft);
+                            setAiModalOpen(true);
+                          }}
+                          className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1"
+                        >
+                          <Edit2 size={13} />
+                          <span>Mở / Sửa tiếp</span>
+                        </button>
+                        <button
+                          onClick={() => handleOpenDraftInGoogleDocs(draft)}
+                          className="px-2.5 py-1.5 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 text-blue-700 dark:text-blue-300 rounded-lg text-xs font-semibold flex items-center gap-1 border border-blue-200/60 dark:border-blue-800/50"
+                          title="Copy & mở Google Docs mới"
+                        >
+                          <ExternalLink size={13} />
+                          <span>Google Docs</span>
+                        </button>
+                        <button
+                          onClick={() => exportLessonPlanToWord(draft.title, draft.grade, draft.content)}
+                          className="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1"
+                          title="Tải file Word (.doc)"
+                        >
+                          <Download size={13} />
+                          <span>Word</span>
+                        </button>
+                        <button
+                          onClick={() => handleSubmitFromDraft(draft)}
+                          className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1"
+                          title="Nộp giáo án này lên Tổ trưởng duyệt"
+                        >
+                          <Send size={13} />
+                          <span>Nộp Tổ trưởng</span>
+                        </button>
+                        <button
+                          onClick={() => handleDeletePersonalDraft(draft.id)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                          title="Xoá khỏi Kho cá nhân"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 whitespace-pre-line">
+                      {draft.content}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -1277,9 +1495,13 @@ export function CurriculumPage({ initialTab = 'khgd' }: { initialTab?: 'khgd' | 
       {/* AI Lesson Plan Generator Modal */}
       <AILessonPlanModal
         isOpen={aiModalOpen}
-        onClose={() => setAiModalOpen(false)}
+        onClose={() => {
+          setAiModalOpen(false);
+          setAiModalDraft(null);
+        }}
         defaultGrade={aiModalGrade}
         defaultTitle={aiModalTitle}
+        initialDraft={aiModalDraft}
       />
     </div>
   );
