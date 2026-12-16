@@ -2,8 +2,11 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const isVercel = process.env.VERCEL === '1';
+const appBase = isVercel ? '/' : '/TeacherHub/';
+
 export default defineConfig({
-  base: '/TeacherHub/',
+  base: appBase,
   build: {
     rollupOptions: {
       output: {
@@ -37,8 +40,8 @@ export default defineConfig({
         background_color: '#f8fafc',
         display: 'standalone',
         orientation: 'any',
-        start_url: '/TeacherHub/',
-        scope: '/TeacherHub/',
+        start_url: appBase,
+        scope: appBase,
         icons: [
           {
             src: 'pwa-192x192.png',
