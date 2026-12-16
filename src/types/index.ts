@@ -304,6 +304,15 @@ export interface FirebaseAuthSyncState {
   forceDownload: () => Promise<boolean>;
 }
 
+export interface PersonalLessonDraft {
+  id: string;
+  title: string;
+  grade: string;
+  periods: number;
+  content: string;
+  updatedAt: number;
+}
+
 export interface BackupPayload {
   tasks: Task[];
   prompts: Prompt[];
@@ -312,6 +321,7 @@ export interface BackupPayload {
   students: Student[];
   ppct?: PPCTPlan[];
   department?: DepartmentRecord[];
+  personalDrafts?: PersonalLessonDraft[];
   members?: Member[];
   assignments?: TeachingAssignment[];
   timetable?: TimetableSlot[];

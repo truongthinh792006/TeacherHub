@@ -176,6 +176,7 @@ export const FirebaseService = {
       ...(Array.isArray(raw.prompts) ? { prompts: raw.prompts } : {}),
       ...(Array.isArray(raw.journals) ? { journals: raw.journals } : {}),
       ...(Array.isArray(raw.students) ? { students: raw.students } : {}),
+      ...(Array.isArray(raw.personalDrafts) ? { personalDrafts: raw.personalDrafts } : {}),
       ...(typeof raw.darkMode === 'boolean' ? { darkMode: raw.darkMode } : {}),
     };
 

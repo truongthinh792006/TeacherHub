@@ -205,6 +205,9 @@ export const StorageService = {
     const rawDocs = window.localStorage.getItem('tocm_department_documents');
     const departmentDocuments = rawDocs ? JSON.parse(rawDocs) : undefined;
 
+    const rawDrafts = window.localStorage.getItem('thp_personal_lesson_drafts');
+    const personalDrafts = rawDrafts ? JSON.parse(rawDrafts) : undefined;
+
     const darkModeRaw = window.localStorage.getItem('thp_darkMode');
     const darkMode = darkModeRaw === 'true';
 
@@ -227,6 +230,7 @@ export const StorageService = {
       evaluations,
       kpiRecords,
       departmentDocuments,
+      personalDrafts,
       darkMode,
     };
   },
@@ -364,6 +368,9 @@ export const StorageService = {
       if (payload.departmentDocuments !== undefined) {
         window.localStorage.setItem('tocm_department_documents', JSON.stringify(payload.departmentDocuments));
       }
+      if (payload.personalDrafts !== undefined) {
+        window.localStorage.setItem('thp_personal_lesson_drafts', JSON.stringify(payload.personalDrafts));
+      }
       if (payload.darkMode !== undefined) {
         window.localStorage.setItem('thp_darkMode', String(payload.darkMode));
       }
@@ -457,6 +464,7 @@ export const StorageService = {
       prompts: full.prompts,
       journals: full.journals,
       students: full.students,
+      personalDrafts: full.personalDrafts,
       darkMode: full.darkMode,
     };
   },
@@ -517,6 +525,9 @@ export const StorageService = {
       }
       if (payload.departmentDocuments !== undefined) {
         window.localStorage.setItem('tocm_department_documents', JSON.stringify(payload.departmentDocuments));
+      }
+      if (payload.personalDrafts !== undefined) {
+        window.localStorage.setItem('thp_personal_lesson_drafts', JSON.stringify(payload.personalDrafts));
       }
       if (payload.darkMode !== undefined) {
         window.localStorage.setItem('thp_darkMode', String(payload.darkMode));

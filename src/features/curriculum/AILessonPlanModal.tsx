@@ -12,6 +12,10 @@ import {
   ExternalLink,
   BookOpen,
   Sliders,
+  Edit2,
+  Eye,
+  Save,
+  Trash2,
 } from 'lucide-react';
 import {
   getGeminiApiKey,
@@ -19,7 +23,9 @@ import {
   generateLessonPlanWithAI,
   exportLessonPlanToWord,
 } from '../../lib/gemini.service';
-import { GradeLevel } from '../../types';
+import { GradeLevel, PersonalLessonDraft } from '../../types';
+
+const STORAGE_KEY_PERSONAL_DRAFTS = 'thp_personal_lesson_drafts';
 
 interface AILessonPlanModalProps {
   isOpen: boolean;
@@ -49,6 +55,9 @@ export function AILessonPlanModal({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [generatedContent, setGeneratedContent] = useState<string>('');
+  const [isEditing, setIsEditing] = useState<boolean>(false);
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<PersonalLessonDraft[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -64,6 +73,13 @@ export function AILessonPlanModal({
       }
       if (defaultGrade) {
         setGrade(defaultGrade);
+      }
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PERSONAL_DRAFTS);
+        const parsed = raw ? JSON.parse(raw) : [];
+        setDrafts(Array.isArray(parsed) ? parsed : []);
+      } catch {
+        setDrafts([]);
       }
     }
   }, [isOpen, defaultGrade, defaultTitle]);
@@ -132,6 +148,69 @@ export function AILessonPlanModal({
     if (!generatedContent) return;
     exportLessonPlanToWord(lessonTitle || 'GiaoAn_5512', grade, generatedContent);
     showToast('✓ Đã tải file Word (.doc) về máy tính!');
+  };
+
+  const persistDrafts = (next: PersonalLessonDraft[]) => {
+    setDrafts(next);
+    try {
+      localStorage.setItem(STORAGE_KEY_PERSONAL_DRAFTS, JSON.stringify(next));
+      window.dispatchEvent(
+        new CustomEvent('thp_storage_changed', { detail: { collection: 'personalDrafts' } }),
+      );
+    } catch (err) {
+      console.error('Failed to save personal drafts:', err);
+    }
+  };
+
+  const handleSavePersonalDraft = () => {
+    if (!generatedContent.trim()) return;
+    const now = Date.now();
+    const title = lessonTitle.trim() || `Giáo án Khối ${grade}`;
+
+    if (activeDraftId) {
+      const next = drafts.map((d) =>
+        d.id === activeDraftId
+          ? { ...d, title, grade, periods, content: generatedContent, updatedAt: now }
+          : d,
+      );
+      persistDrafts(next);
+    } else {
+      const newId = `draft-${now}`;
+      const newDraft: PersonalLessonDraft = {
+        id: newId,
+        title,
+        grade,
+        periods,
+        content: generatedContent,
+        updatedAt: now,
+      };
+      setActiveDraftId(newId);
+      persistDrafts([newDraft, ...drafts]);
+    }
+    showToast('✓ Đã lưu giáo án vào Kho cá nhân (đồng bộ theo Gmail của bạn)!');
+  };
+
+  const handleLoadDraft = (draft: PersonalLessonDraft) => {
+    setActiveDraftId(draft.id);
+    setLessonTitle(draft.title);
+    setGrade(draft.grade);
+    setPeriods(draft.periods);
+    setGeneratedContent(draft.content);
+    setIsEditing(true);
+    showToast(`Đã mở bản nháp "${draft.title}"`);
+  };
+
+  const handleDeleteDraft = (id: string) => {
+    const next = drafts.filter((d) => d.id !== id);
+    if (activeDraftId === id) setActiveDraftId(null);
+    persistDrafts(next);
+  };
+
+  const handleOpenGoogleDocs = () => {
+    if (!generatedContent) return;
+    navigator.clipboard.writeText(generatedContent);
+    window.open('https://docs.new', '_blank', 'noopener,noreferrer');
+    showToast('✓ Đã copy! Nhấn Ctrl+V trong tab Google Docs vừa mở để lưu vào Drive của bạn.');
   };
 
   return (
@@ -330,36 +409,114 @@ export function AILessonPlanModal({
             </div>
           )}
 
+          {/* Saved Personal Drafts Bar */}
+          {drafts.length > 0 && (
+            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-2">
+              <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                Bản nháp cá nhân đã lưu ({drafts.length}):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {drafts.slice(0, 6).map((d) => (
+                  <div
+                    key={d.id}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] border ${
+                      activeDraftId === d.id
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleLoadDraft(d)}
+                      className="font-semibold max-w-[180px] truncate hover:underline"
+                      title="Mở để chỉnh sửa tiếp"
+                    >
+                      K{d.grade}: {d.title}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDraft(d.id)}
+                      className="opacity-70 hover:opacity-100 hover:text-rose-400"
+                      title="Xóa bản nháp"
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Generated Result View */}
           {generatedContent && (
             <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
                   <FileText size={14} className="text-blue-500" />
-                  Kết quả Kế hoạch bài dạy hoàn chỉnh
+                  <span>{isEditing ? 'Đang chỉnh sửa giáo án' : 'Kết quả Kế hoạch bài dạy'}</span>
                 </h4>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
-                    onClick={handleCopy}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition-colors border border-slate-200/60 dark:border-slate-700/60"
+                    type="button"
+                    onClick={() => setIsEditing((prev) => !prev)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors border ${
+                      isEditing
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-400/50'
+                        : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200/60 dark:border-slate-700/60'
+                    }`}
                   >
-                    <Copy size={13} className="text-emerald-500" />
-                    <span>Sao chép</span>
+                    {isEditing ? <Eye size={13} /> : <Edit2 size={13} />}
+                    <span>{isEditing ? 'Xem trước' : 'Chỉnh sửa'}</span>
                   </button>
                   <button
+                    type="button"
+                    onClick={handleSavePersonalDraft}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors"
+                  >
+                    <Save size={13} />
+                    <span>Lưu kho cá nhân</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenGoogleDocs}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors"
+                    title="Copy nội dung & mở Google Docs mới để lưu vào Drive của bạn"
+                  >
+                    <ExternalLink size={13} />
+                    <span>Mở Google Docs</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition-colors border border-slate-200/60 dark:border-slate-700/60"
+                  >
+                    <Copy size={13} className="text-emerald-500" />
+                    <span>Copy</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleExportWord}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow transition-colors"
                   >
                     <Download size={13} className="text-amber-400" />
-                    <span>Tải về Word (.doc)</span>
+                    <span>Word (.doc)</span>
                   </button>
                 </div>
               </div>
 
-              <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 text-xs text-slate-800 dark:text-slate-200 leading-relaxed font-sans max-h-96 overflow-y-auto whitespace-pre-wrap select-text shadow-inner">
-                {generatedContent}
-              </div>
+              {isEditing ? (
+                <textarea
+                  rows={14}
+                  value={generatedContent}
+                  onChange={(e) => setGeneratedContent(e.target.value)}
+                  className="w-full bg-white dark:bg-slate-950 border border-indigo-300 dark:border-indigo-700 rounded-2xl p-4 text-xs text-slate-800 dark:text-slate-200 leading-relaxed font-sans outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+                />
+              ) : (
+                <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 text-xs text-slate-800 dark:text-slate-200 leading-relaxed font-sans max-h-96 overflow-y-auto whitespace-pre-wrap select-text shadow-inner">
+                  {generatedContent}
+                </div>
+              )}
             </div>
           )}
         </div>
