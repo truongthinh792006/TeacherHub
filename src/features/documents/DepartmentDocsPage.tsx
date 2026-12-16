@@ -5,6 +5,7 @@ import {
   FileText,
   ExternalLink,
   Trash2,
+  Edit2,
   X,
   Search,
   BookOpen,
@@ -93,28 +94,67 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingDocId, setEditingDocId] = useState<string | null>(null);
   const [formTitle, setFormTitle] = useState('');
   const [formCategory, setFormCategory] = useState<DepartmentDocItem['category']>('SO_HOP');
-  const [formAuthor, setFormAuthor] = useState('Bùi Thị Yến Nhi');
+  const [formAuthor, setFormAuthor] = useState(currentUser?.name || 'Bùi Thị Yến Nhi');
   const [formUrl, setFormUrl] = useState('');
   const [formNotes, setFormNotes] = useState('');
+
+  const openCreateModal = () => {
+    setEditingDocId(null);
+    setFormTitle('');
+    setFormCategory('SO_HOP');
+    setFormAuthor(currentUser?.name || 'Bùi Thị Yến Nhi');
+    setFormUrl('');
+    setFormNotes('');
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (doc: DepartmentDocItem) => {
+    setEditingDocId(doc.id);
+    setFormTitle(doc.title);
+    setFormCategory(doc.category);
+    setFormAuthor(doc.author);
+    setFormUrl(doc.url);
+    setFormNotes(doc.notes || '');
+    setIsModalOpen(true);
+  };
 
   const handleAddDoc = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim()) return;
 
-    const newDoc: DepartmentDocItem = {
-      id: 'doc-' + Date.now(),
-      title: formTitle.trim(),
-      category: formCategory,
-      author: formAuthor.trim() || 'Tổ trưởng',
-      date: new Date().toISOString().split('T')[0],
-      url: formUrl.trim() || 'https://drive.google.com/',
-      notes: formNotes.trim(),
-    };
+    if (editingDocId) {
+      setDocs((prev) =>
+        prev.map((d) =>
+          d.id === editingDocId
+            ? {
+                ...d,
+                title: formTitle.trim(),
+                category: formCategory,
+                author: formAuthor.trim() || d.author,
+                url: formUrl.trim() || d.url,
+                notes: formNotes.trim(),
+              }
+            : d,
+        ),
+      );
+    } else {
+      const newDoc: DepartmentDocItem = {
+        id: 'doc-' + Date.now(),
+        title: formTitle.trim(),
+        category: formCategory,
+        author: formAuthor.trim() || currentUser?.name || 'Tổ trưởng',
+        date: new Date().toISOString().split('T')[0],
+        url: formUrl.trim() || 'https://drive.google.com/',
+        notes: formNotes.trim(),
+      };
+      setDocs((prev) => [newDoc, ...prev]);
+    }
 
-    setDocs((prev) => [newDoc, ...prev]);
     setIsModalOpen(false);
+    setEditingDocId(null);
     setFormTitle('');
     setFormUrl('');
     setFormNotes('');
@@ -181,7 +221,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
         </div>
 
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={openCreateModal}
           className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus size={14} />
@@ -267,13 +307,22 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
                   <span>Mở xem</span>
                 </a>
                 {(canManage || doc.author === currentUser?.name) && (
-                  <button
-                    onClick={() => handleDelete(doc.id)}
-                    className="p-1 text-slate-400 hover:text-rose-600 rounded"
-                    title="Xoá"
-                  >
-                    <Trash2 size={13} />
-                  </button>
+                  <>
+                    <button
+                      onClick={() => openEditModal(doc)}
+                      className="p-1 text-slate-400 hover:text-indigo-600 rounded"
+                      title="Chỉnh sửa"
+                    >
+                      <Edit2 size={13} />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(doc.id)}
+                      className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                      title="Xoá"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </>
                 )}
               </div>
             </div>
@@ -287,7 +336,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Thêm Hồ sơ / Tài liệu mới
+                {editingDocId ? 'Chỉnh sửa Hồ sơ / Tài liệu' : 'Thêm Hồ sơ / Tài liệu mới'}
               </h3>
               <button onClick={() => setIsModalOpen(false)} className="p-1 text-slate-400 rounded-full">
                 <X size={18} />
@@ -348,7 +397,7 @@ export function DepartmentDocsPage({ initialCategory = 'all' }: { initialCategor
                 type="submit"
                 className="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-bold hover:bg-indigo-700 mt-2"
               >
-                Lưu vào kho tài liệu
+                {editingDocId ? 'Lưu thay đổi' : 'Lưu vào kho tài liệu'}
               </button>
             </form>
           </div>
