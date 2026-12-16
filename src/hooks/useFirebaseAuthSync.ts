@@ -3,6 +3,7 @@ import {
   auth,
   db,
   doc,
+  getRedirectResult,
   onAuthStateChanged,
   onSnapshot,
   User,
@@ -99,6 +100,14 @@ export function useFirebaseAuthSync({
   // Auth State Listener with Whitelist Enforcement
   useEffect(() => {
     let active = true;
+    getRedirectResult(auth).catch((err) => {
+      if (!active) return;
+      const msg = formatFirebaseError(err);
+      setSyncError(msg);
+      if (showAlertRef.current) {
+        showAlertRef.current('Lỗi đăng nhập Google', msg);
+      }
+    });
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (!active) return;
 
