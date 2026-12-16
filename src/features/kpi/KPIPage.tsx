@@ -108,6 +108,7 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingLogId, setEditingLogId] = useState<string | null>(null);
   const [formTeacherId, setFormTeacherId] = useState(membersList[0]?.id || '');
   const [formType, setFormType] = useState<'PLUS' | 'MINUS'>('PLUS');
   const [formPoints, setFormPoints] = useState<number>(3);
@@ -115,25 +116,68 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
   const [formReason, setFormReason] = useState('');
   const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
 
+  const openCreateModal = () => {
+    setEditingLogId(null);
+    setFormTeacherId(membersList[0]?.id || '');
+    setFormType('PLUS');
+    setFormPoints(3);
+    setFormCategory('GIAO_AN');
+    setFormReason('');
+    setFormDate(new Date().toISOString().split('T')[0]);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (log: KPILogEntry) => {
+    setEditingLogId(log.id);
+    const matched = membersList.find((m) => m.id === log.teacherId || m.name === log.teacherName);
+    setFormTeacherId(matched?.id || log.teacherId);
+    setFormType(log.type);
+    setFormPoints(log.points);
+    setFormCategory(log.category);
+    setFormReason(log.reason);
+    setFormDate(log.date || new Date().toISOString().split('T')[0]);
+    setIsModalOpen(true);
+  };
+
   const handleAddKpiLog = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formReason.trim()) return;
 
     const teacher = membersList.find((m) => m.id === formTeacherId) || membersList[0];
 
-    const newLog: KPILogEntry = {
-      id: 'kpi-' + Date.now(),
-      teacherId: teacher ? teacher.id : formTeacherId,
-      teacherName: teacher ? teacher.name : 'Giáo viên',
-      type: formType,
-      points: Number(formPoints),
-      category: formCategory,
-      reason: formReason.trim(),
-      date: formDate,
-    };
+    if (editingLogId) {
+      setKpiLogs((prev) =>
+        prev.map((l) =>
+          l.id === editingLogId
+            ? {
+                ...l,
+                teacherId: teacher ? teacher.id : formTeacherId,
+                teacherName: teacher ? teacher.name : 'Giáo viên',
+                type: formType,
+                points: Number(formPoints),
+                category: formCategory,
+                reason: formReason.trim(),
+                date: formDate,
+              }
+            : l,
+        ),
+      );
+    } else {
+      const newLog: KPILogEntry = {
+        id: 'kpi-' + Date.now(),
+        teacherId: teacher ? teacher.id : formTeacherId,
+        teacherName: teacher ? teacher.name : 'Giáo viên',
+        type: formType,
+        points: Number(formPoints),
+        category: formCategory,
+        reason: formReason.trim(),
+        date: formDate,
+      };
+      setKpiLogs((prev) => [newLog, ...prev]);
+    }
 
-    setKpiLogs((prev) => [newLog, ...prev]);
     setIsModalOpen(false);
+    setEditingLogId(null);
     setFormReason('');
     setFormPoints(3);
   };
@@ -213,7 +257,7 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
 
           {canManage && (
             <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={openCreateModal}
               className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
             >
               <Plus size={14} />
@@ -386,13 +430,22 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
               </div>
 
               {canManage && (
-                <button
-                  onClick={() => handleDeleteLog(log.id)}
-                  className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
-                  title="Xoá"
-                >
-                  <Trash2 size={13} />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => openEditModal(log)}
+                    className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg"
+                    title="Sửa điểm"
+                  >
+                    <Edit2 size={13} />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteLog(log.id)}
+                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
+                    title="Xoá"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
               )}
             </div>
           )))}
@@ -407,7 +460,7 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Ghi nhận điểm thi đua
+                {editingLogId ? 'Chỉnh sửa điểm thi đua' : 'Ghi nhận điểm thi đua'}
               </h3>
               <button onClick={() => setIsModalOpen(false)} className="p-1 text-slate-400 rounded-full">
                 <X size={18} />
@@ -499,7 +552,7 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
                 type="submit"
                 className="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-bold hover:bg-indigo-700 mt-2"
               >
-                Ghi nhận vào sổ thi đua
+                {editingLogId ? 'Lưu thay đổi' : 'Ghi nhận vào sổ thi đua'}
               </button>
             </form>
           </div>
