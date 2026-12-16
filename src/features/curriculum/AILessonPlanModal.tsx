@@ -37,7 +37,7 @@ export function AILessonPlanModal({
   const [grade, setGrade] = useState<string>(defaultGrade);
   const [lessonTitle, setLessonTitle] = useState<string>(defaultTitle);
   const [periods, setPeriods] = useState<number>(2);
-  const [model, setModel] = useState<string>('gemini-1.5-flash');
+  const [model, setModel] = useState<string>('gemini-2.5-flash');
   const [notes, setNotes] = useState<string>('');
 
   // API Key state
@@ -291,9 +291,9 @@ export function AILessonPlanModal({
                 onChange={(e) => setModel(e.target.value)}
                 className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-200 font-medium"
               >
-                <option value="gemini-1.5-flash">Gemini 1.5 Flash (Tốc độ cao & Chuẩn xác)</option>
-                <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
-                <option value="gemini-1.5-pro">Gemini 1.5 Pro (Chi tiết sâu)</option>
+                <option value="gemini-2.5-flash">Gemini 2.5 Flash (Nhanh & Chuẩn xác)</option>
+                <option value="gemini-2.5-pro">Gemini 2.5 Pro (Chi tiết sâu)</option>
+                <option value="gemini-2.0-flash">Gemini 2.0 Flash (Dự phòng)</option>
               </select>
             </div>
           </div>

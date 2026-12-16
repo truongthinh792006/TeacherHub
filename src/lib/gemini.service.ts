@@ -31,8 +31,9 @@ export async function generateLessonPlanWithAI(params: GenerateLessonPlanParams)
     throw new Error('Chưa cấu hình Gemini API Key. Vui lòng nhập API Key trong Cài đặt hoặc tại hộp thoại này.');
   }
 
-  const model = params.model || 'gemini-1.5-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const requestedModel = params.model || 'gemini-2.5-flash';
+  const fallbackModels = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  const modelsToTry = [requestedModel, ...fallbackModels.filter((m) => m !== requestedModel)];
 
   const prompt = `
 Bạn là một chuyên gia giáo dục và giáo viên dạy giỏi bộ môn ${params.subject || 'Tin học'} bậc THPT/THCS tại Việt Nam.
@@ -99,39 +100,51 @@ Hãy viết bằng tiếng Việt rõ ràng, sư phạm, chuẩn xác, sẵn sà
 `;
 
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [{ text: prompt }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 4096,
+    let lastError: Error | null = null;
+    for (const model of modelsToTry) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
         },
-      }),
-    });
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [{ text: prompt }],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 4096,
+          },
+        }),
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      const errorMsg = errorData?.error?.message || response.statusText;
-      throw new Error(`Gemini API Error (${response.status}): ${errorMsg}`);
+      if (response.status === 404) {
+        const errorData = await response.json().catch(() => ({}));
+        lastError = new Error(`Gemini API Error (404): ${errorData?.error?.message || response.statusText}`);
+        continue;
+      }
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const errorMsg = errorData?.error?.message || response.statusText;
+        throw new Error(`Gemini API Error (${response.status}): ${errorMsg}`);
+      }
+
+      const data = await response.json();
+      const generatedText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      if (!generatedText) {
+        throw new Error('Gemini API không trả về nội dung hợp lệ.');
+      }
+
+      return generatedText;
     }
 
-    const data = await response.json();
-    const generatedText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-    if (!generatedText) {
-      throw new Error('Gemini API không trả về nội dung hợp lệ.');
-    }
-
-    return generatedText;
-  } catch (error: any) {
+    throw lastError || new Error('Không tìm thấy mô hình Gemini khả dụng.');
+  } catch (error: unknown) {
     console.error('Lỗi gọi Gemini API:', error);
     throw error;
   }
