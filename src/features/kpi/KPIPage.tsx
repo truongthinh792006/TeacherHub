@@ -34,7 +34,7 @@ export interface KPILogEntry {
 export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem' | 'xep-loai' }) {
   const { canManage } = useAppContext();
   const [activeTab, setActiveTab] = useState<'bang-diem' | 'xep-loai'>(initialTab);
-  const [selectedMonth, setSelectedMonth] = useState<string>('Tháng 9/2026');
+  const [selectedMonth, setSelectedMonth] = useState<string>('all');
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -108,7 +108,7 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formTeacherId, setFormTeacherId] = useState(initialMembers[0]?.id || '');
+  const [formTeacherId, setFormTeacherId] = useState(membersList[0]?.id || '');
   const [formType, setFormType] = useState<'PLUS' | 'MINUS'>('PLUS');
   const [formPoints, setFormPoints] = useState<number>(3);
   const [formCategory, setFormCategory] = useState<KPILogEntry['category']>('GIAO_AN');
@@ -119,11 +119,11 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
     e.preventDefault();
     if (!formReason.trim()) return;
 
-    const teacher = initialMembers.find((m) => m.id === formTeacherId) || initialMembers[0];
+    const teacher = membersList.find((m) => m.id === formTeacherId) || membersList[0];
 
     const newLog: KPILogEntry = {
       id: 'kpi-' + Date.now(),
-      teacherId: formTeacherId,
+      teacherId: teacher ? teacher.id : formTeacherId,
       teacherName: teacher ? teacher.name : 'Giáo viên',
       type: formType,
       points: Number(formPoints),
@@ -144,9 +144,20 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
     }
   };
 
+  const availableMonths = Array.from(
+    new Set(kpiLogs.map((l) => (l.date ? l.date.slice(0, 7) : '')).filter(Boolean)),
+  ).sort((a, b) => b.localeCompare(a));
+
+  const filteredLogs =
+    selectedMonth === 'all'
+      ? kpiLogs
+      : kpiLogs.filter((l) => l.date?.startsWith(selectedMonth));
+
   // Calculate scores per teacher (Base score = 100)
   const teacherScores = membersList.map((member) => {
-    const logs = kpiLogs.filter((l) => l.teacherId === member.id);
+    const logs = filteredLogs.filter(
+      (l) => l.teacherId === member.id || l.teacherName === member.name,
+    );
     const plusPoints = logs
       .filter((l) => l.type === 'PLUS')
       .reduce((acc, curr) => acc + curr.points, 0);
@@ -192,9 +203,12 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
             onChange={(e) => setSelectedMonth(e.target.value)}
             className="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
           >
-            <option value="Tháng 9/2026">Tháng 9/2026</option>
-            <option value="Tháng 10/2026">Tháng 10/2026</option>
-            <option value="Học kỳ 1">Học kỳ 1 (Tổng kết)</option>
+            <option value="all">Tất cả thời gian</option>
+            {availableMonths.map((ym) => (
+              <option key={ym} value={ym}>
+                Tháng {ym.split('-')[1]}/{ym.split('-')[0]}
+              </option>
+            ))}
           </select>
 
           {canManage && (
@@ -342,7 +356,12 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
         </h3>
 
         <div className="space-y-2">
-          {kpiLogs.map((log) => (
+          {filteredLogs.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">
+              Chưa có bản ghi điểm thi đua trong khoảng thời gian này.
+            </p>
+          ) : (
+            filteredLogs.map((log) => (
             <div
               key={log.id}
               className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs border border-slate-100 dark:border-slate-800"
@@ -376,7 +395,7 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
                 </button>
               )}
             </div>
-          ))}
+          )))}
         </div>
       </div>
         </>
@@ -403,7 +422,7 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
                   onChange={(e) => setFormTeacherId(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium"
                 >
-                  {initialMembers.map((m) => (
+                  {membersList.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
                     </option>
@@ -451,6 +470,17 @@ export function KPIPage({ initialTab = 'bang-diem' }: { initialTab?: 'bang-diem'
                   <option value="HOAT_DONG">Hoạt động phong trào / Phòng máy</option>
                   <option value="KHAC">Khác</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1">Ngày ghi nhận *</label>
+                <input
+                  type="date"
+                  value={formDate}
+                  onChange={(e) => setFormDate(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2"
+                  required
+                />
               </div>
 
               <div>
