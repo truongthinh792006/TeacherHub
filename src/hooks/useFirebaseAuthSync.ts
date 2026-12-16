@@ -260,6 +260,8 @@ export function useFirebaseAuthSync({
 
     let personalTimer: ReturnType<typeof setTimeout>;
     let sharedTimer: ReturnType<typeof setTimeout>;
+    const pendingPersonalCollections = new Set<string>();
+    const pendingSharedCollections = new Set<string>();
 
     const handleStorageChanged = (event: Event) => {
       const customEvent = event as CustomEvent<{ collection?: string; scope?: string }>;
@@ -268,6 +270,8 @@ export function useFirebaseAuthSync({
       if (collectionName === 'all') {
         clearTimeout(personalTimer);
         clearTimeout(sharedTimer);
+        pendingPersonalCollections.clear();
+        pendingSharedCollections.clear();
         sharedTimer = setTimeout(async () => {
           try {
             await FirebaseService.uploadToCloud(currentUser);
@@ -280,22 +284,30 @@ export function useFirebaseAuthSync({
       }
 
       if (customEvent.detail?.scope === 'shared' || isSharedCollection(collectionName)) {
+        if (collectionName) pendingSharedCollections.add(collectionName);
         clearTimeout(sharedTimer);
         sharedTimer = setTimeout(async () => {
+          const changed = Array.from(pendingSharedCollections);
+          pendingSharedCollections.clear();
           try {
-            await FirebaseService.uploadSharedToCloud(currentUser);
+            await FirebaseService.uploadSharedToCloud(currentUser, changed);
             setLastSyncedAt(new Date().toISOString());
           } catch (err) {
+            changed.forEach((c) => pendingSharedCollections.add(c));
             console.warn('[Auto Shared Sync Warning]', err);
           }
         }, 2500);
       } else {
+        if (collectionName) pendingPersonalCollections.add(collectionName);
         clearTimeout(personalTimer);
         personalTimer = setTimeout(async () => {
+          const changed = Array.from(pendingPersonalCollections);
+          pendingPersonalCollections.clear();
           try {
-            await FirebaseService.uploadPersonalToCloud(currentUser);
+            await FirebaseService.uploadPersonalToCloud(currentUser, changed);
             setLastSyncedAt(new Date().toISOString());
           } catch (err) {
+            changed.forEach((c) => pendingPersonalCollections.add(c));
             console.warn('[Auto Personal Sync Warning]', err);
           }
         }, 2500);

@@ -41,6 +41,33 @@ const SHARED_STORAGE_KEYS: Record<string, string> = {
   departmentDocuments: 'tocm_department_documents',
 };
 
+const PERSONAL_STORAGE_KEYS: Record<string, string> = {
+  tasks: 'thp_tasks',
+  prompts: 'thp_prompts',
+  journals: 'thp_journals',
+  students: 'thp_students',
+  personalDrafts: 'thp_personal_lesson_drafts',
+  darkMode: 'thp_darkMode',
+};
+
+function pickChangedFields(
+  payload: Record<string, unknown>,
+  keyMap: Record<string, string>,
+  changedCollections?: string[],
+): Record<string, unknown> {
+  if (!changedCollections || changedCollections.length === 0) {
+    return payload;
+  }
+  const changedSet = new Set(changedCollections);
+  const partial: Record<string, unknown> = {};
+  for (const [field, storageKey] of Object.entries(keyMap)) {
+    if ((changedSet.has(field) || changedSet.has(storageKey)) && payload[field] !== undefined) {
+      partial[field] = payload[field];
+    }
+  }
+  return Object.keys(partial).length > 0 ? partial : payload;
+}
+
 function hasSharedSliceChanged(sharedSlice: Record<string, unknown>): boolean {
   for (const [field, storageKey] of Object.entries(SHARED_STORAGE_KEYS)) {
     if (sharedSlice[field] === undefined) continue;
@@ -126,26 +153,31 @@ export const FirebaseService = {
     window.localStorage.setItem(SHARED_SYNC_TIME_KEY, iso);
   },
 
-  // Personal Firestore Sync (tasks, prompts, journals, students, darkMode)
-  uploadPersonalToCloud: async (user: User): Promise<void> => {
+  // Personal Firestore Sync (tasks, prompts, journals, students, personalDrafts, darkMode)
+  uploadPersonalToCloud: async (user: User, changedCollections?: string[]): Promise<void> => {
     if (!user) throw new Error('Người dùng chưa đăng nhập.');
 
-    const personalPayload = stripUndefined(StorageService.getPersonalPayload());
+    const fullPersonal = stripUndefined(StorageService.getPersonalPayload()) as Record<string, unknown>;
+    const personalPayload = pickChangedFields(fullPersonal, PERSONAL_STORAGE_KEYS, changedCollections);
     const docRef = doc(db, 'users', user.uid, 'data', 'main');
     const nowTime = Date.now();
-    await setDoc(docRef, {
-      app: 'TeacherHubPro',
-      schemaVersion: 1,
-      version: '1.2.0',
-      scope: 'personal',
-      exportedAt: new Date(nowTime).toISOString(),
-      data: personalPayload,
-      updatedAtClient: nowTime,
-      updatedAtServer: serverTimestamp(),
-      userEmail: user.email,
-      userName: user.displayName,
-      lastUpdatedBySession: SESSION_ID,
-    });
+    await setDoc(
+      docRef,
+      {
+        app: 'TeacherHubPro',
+        schemaVersion: 1,
+        version: '1.2.0',
+        scope: 'personal',
+        exportedAt: new Date(nowTime).toISOString(),
+        data: personalPayload,
+        updatedAtClient: nowTime,
+        updatedAtServer: serverTimestamp(),
+        userEmail: user.email,
+        userName: user.displayName,
+        lastUpdatedBySession: SESSION_ID,
+      },
+      { merge: true },
+    );
 
     FirebaseService.setLastSyncedAt(new Date(nowTime).toISOString());
   },
@@ -192,25 +224,30 @@ export const FirebaseService = {
   },
 
   // Shared Department Firestore Sync (department, ppct, docs, tocm_*)
-  uploadSharedToCloud: async (user: User): Promise<void> => {
+  uploadSharedToCloud: async (user: User, changedCollections?: string[]): Promise<void> => {
     if (!user) throw new Error('Người dùng chưa đăng nhập.');
 
-    const sharedPayload = stripUndefined(StorageService.getSharedPayload());
+    const fullShared = stripUndefined(StorageService.getSharedPayload()) as Record<string, unknown>;
+    const sharedPayload = pickChangedFields(fullShared, SHARED_STORAGE_KEYS, changedCollections);
     const docRef = doc(db, 'departments', 'main', 'data', 'shared');
     const nowTime = Date.now();
-    await setDoc(docRef, {
-      app: 'TeacherHubPro',
-      schemaVersion: 1,
-      version: '1.2.0',
-      scope: 'shared',
-      exportedAt: new Date(nowTime).toISOString(),
-      data: sharedPayload,
-      updatedAtClient: nowTime,
-      updatedAtServer: serverTimestamp(),
-      userEmail: user.email,
-      userName: user.displayName,
-      lastUpdatedBySession: SESSION_ID,
-    });
+    await setDoc(
+      docRef,
+      {
+        app: 'TeacherHubPro',
+        schemaVersion: 1,
+        version: '1.2.0',
+        scope: 'shared',
+        exportedAt: new Date(nowTime).toISOString(),
+        data: sharedPayload,
+        updatedAtClient: nowTime,
+        updatedAtServer: serverTimestamp(),
+        userEmail: user.email,
+        userName: user.displayName,
+        lastUpdatedBySession: SESSION_ID,
+      },
+      { merge: true },
+    );
 
     const nowIso = new Date(nowTime).toISOString();
     FirebaseService.setSharedLastSyncedAt(nowIso);
