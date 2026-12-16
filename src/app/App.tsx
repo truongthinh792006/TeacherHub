@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { Suspense, lazy, useEffect, useState, useCallback } from 'react';
 import {
   Menu,
   Search,
@@ -14,25 +14,25 @@ import { useFirebaseAuthSync } from '../hooks/useFirebaseAuthSync';
 import { localDateAfter } from '../lib/date';
 import { Sidebar } from '../components/layout/Sidebar';
 
-// Feature Pages
+// Feature Pages (Overview eager for instant first paint; others lazy-loaded)
 import { OverviewPage } from '../features/overview/OverviewPage';
-import { AnnouncementsPage } from '../features/announcements/AnnouncementsPage';
-import { AssignmentsPage } from '../features/assignments/AssignmentsPage';
-import { DepartmentTasksPage } from '../features/tasks/DepartmentTasksPage';
-import { PersonnelMembersPage } from '../features/personnel/PersonnelMembersPage';
-import { PersonnelOrgChartPage } from '../features/personnel/PersonnelOrgChartPage';
-import { CurriculumPage } from '../features/curriculum/CurriculumPage';
-import { KPIPage } from '../features/kpi/KPIPage';
-import { DepartmentDocsPage } from '../features/documents/DepartmentDocsPage';
-import { ReportsPage } from '../features/reports/ReportsPage';
-import { PPCTPage } from '../features/ppct/PPCTPage';
-import { DepartmentPage } from '../features/department/DepartmentPage';
-import { DocumentCenter } from '../features/documents/DocumentCenter';
-import { PromptLibrary } from '../features/prompts/PromptLibrary';
-import { StudentsPage } from '../features/students/StudentsPage';
-import { JournalPage } from '../features/journal/JournalPage';
-import { AIToolsPage } from '../features/ai-tools/AIToolsPage';
-import { SettingsPage } from '../features/settings/SettingsPage';
+const AnnouncementsPage = lazy(() => import('../features/announcements/AnnouncementsPage').then((m) => ({ default: m.AnnouncementsPage })));
+const AssignmentsPage = lazy(() => import('../features/assignments/AssignmentsPage').then((m) => ({ default: m.AssignmentsPage })));
+const DepartmentTasksPage = lazy(() => import('../features/tasks/DepartmentTasksPage').then((m) => ({ default: m.DepartmentTasksPage })));
+const PersonnelMembersPage = lazy(() => import('../features/personnel/PersonnelMembersPage').then((m) => ({ default: m.PersonnelMembersPage })));
+const PersonnelOrgChartPage = lazy(() => import('../features/personnel/PersonnelOrgChartPage').then((m) => ({ default: m.PersonnelOrgChartPage })));
+const CurriculumPage = lazy(() => import('../features/curriculum/CurriculumPage').then((m) => ({ default: m.CurriculumPage })));
+const KPIPage = lazy(() => import('../features/kpi/KPIPage').then((m) => ({ default: m.KPIPage })));
+const DepartmentDocsPage = lazy(() => import('../features/documents/DepartmentDocsPage').then((m) => ({ default: m.DepartmentDocsPage })));
+const ReportsPage = lazy(() => import('../features/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const PPCTPage = lazy(() => import('../features/ppct/PPCTPage').then((m) => ({ default: m.PPCTPage })));
+const DepartmentPage = lazy(() => import('../features/department/DepartmentPage').then((m) => ({ default: m.DepartmentPage })));
+const DocumentCenter = lazy(() => import('../features/documents/DocumentCenter').then((m) => ({ default: m.DocumentCenter })));
+const PromptLibrary = lazy(() => import('../features/prompts/PromptLibrary').then((m) => ({ default: m.PromptLibrary })));
+const StudentsPage = lazy(() => import('../features/students/StudentsPage').then((m) => ({ default: m.StudentsPage })));
+const JournalPage = lazy(() => import('../features/journal/JournalPage').then((m) => ({ default: m.JournalPage })));
+const AIToolsPage = lazy(() => import('../features/ai-tools/AIToolsPage').then((m) => ({ default: m.AIToolsPage })));
+const SettingsPage = lazy(() => import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 // Utility Modals
 import {
@@ -691,7 +691,18 @@ export default function App() {
               className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 safe-bottom-scroll relative z-20"
               id="scroll-container"
             >
-              <div key={syncRevision} className="max-w-7xl mx-auto">{renderPage()}</div>
+              <div key={syncRevision} className="max-w-7xl mx-auto">
+                <Suspense
+                  fallback={
+                    <div className="flex items-center justify-center py-20 text-slate-400 text-xs gap-2">
+                      <RefreshCw size={16} className="animate-spin text-indigo-500" />
+                      <span>Đang tải phân hệ...</span>
+                    </div>
+                  }
+                >
+                  {renderPage()}
+                </Suspense>
+              </div>
             </div>
           </main>
         </div>

@@ -4,6 +4,18 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: '/TeacherHub/',
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+          'vendor-xlsx': ['xlsx'],
+          'vendor-icons': ['lucide-react'],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
